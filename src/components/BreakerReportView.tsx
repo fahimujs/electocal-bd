@@ -522,8 +522,15 @@ export function BreakerReportView({
               </p>
               <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1">
                 <div>
-                  Base Ampacity: <strong className="font-mono-num">{report.cable.baseAmpacityPerRunA} A/run</strong> · Total Derating:{' '}
+                  Base Ampacity (It): <strong className="font-mono-num">{report.cable.baseAmpacityPerRunA} A/run</strong> · Total Derating:{' '}
                   <strong className="font-mono-num">{report.cable.totalDeratingFactor}</strong>
+                </div>
+                <div className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
+                  Kt={report.cable.deratingBreakdown.kT} × Ki={report.cable.deratingBreakdown.kInstall} × Ktype={report.cable.deratingBreakdown.kType} × Kg={report.cable.deratingBreakdown.kG}
+                  {report.cable.parallelRuns > 1 ? ` × Kp=${report.cable.deratingBreakdown.kP}` : ''}
+                </div>
+                <div className="text-[11px] font-mono-num bg-slate-50 dark:bg-slate-800 px-2 py-1 rounded text-slate-700 dark:text-slate-200">
+                  {report.cable.deratingBreakdown.formula}
                 </div>
                 <div>
                   Total Derated Iz: <strong className="font-mono-num">{report.cable.totalDeratedAmpacityA} A</strong> vs Breaker Ir:{' '}
@@ -541,7 +548,7 @@ export function BreakerReportView({
                         : 'text-red-600 dark:text-red-400'
                     }
                   >
-                    IB ({report.loadCurrentIB}A) ≤ Ir ({report.tripSettingIrA}A) ≤ Iz ({report.cable.totalDeratedAmpacityA}A) →{' '}
+                    IB ({report.loadCurrentIB}A) ≤ In/Ir ({report.tripSettingIrA}A) ≤ Iz ({report.cable.totalDeratedAmpacityA}A) →{' '}
                     {report.cable.ampacityPass ? 'PASS' : 'FAIL'}
                   </strong>
                 </div>

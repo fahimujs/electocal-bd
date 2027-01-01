@@ -246,6 +246,11 @@ export function SubstationReportView({
         const block = findBlock('calc_tx');
         return (
           <div className="space-y-4">
+            <div className="rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 p-3 text-xs text-sky-950 dark:text-sky-200 space-y-1">
+              <div><strong>PF Basis Disclosure:</strong> {transformer.pfBasisDisclosure}</div>
+              <div className="font-mono-num text-[11px]">{transformer.substitutedKvaFormula}</div>
+            </div>
+
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
                 <div className="text-[10px] font-semibold text-slate-500 uppercase">Apparent Demand (kVA)</div>
@@ -253,7 +258,7 @@ export function SubstationReportView({
                   {transformer.apparentPowerKVA} kVA
                 </div>
                 <div className="text-[10px] text-slate-500 mt-0.5">
-                  {transformer.maxDemandKW} kW ÷ PF {input.initialPF}
+                  {transformer.maxDemandKW} kW ÷ PF {transformer.pfUsedForSizing} ({transformer.pfBasis === 'before_pfi' ? 'Before PFI' : 'After PFI'})
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
@@ -505,9 +510,20 @@ export function SubstationReportView({
         const block = findBlock('calc_sc');
         return (
           <div className="space-y-4 text-xs">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 p-3 space-y-1 text-sky-950 dark:text-sky-200">
+              <div className="font-bold">Simple Transformer Fault Formula (Infinite Bus Hand Check):</div>
+              <div className="font-mono-num text-[11px] font-semibold">{shortCircuit.simpleTransformerIscFormula}</div>
+              <div className="text-[11px]">{shortCircuit.iecVsSimpleDifferenceNote}</div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div className="p-3 rounded-xl bg-sky-50/70 dark:bg-sky-950/20 border border-sky-200 dark:border-sky-800">
+                <div className="text-[10px] font-semibold text-sky-700 dark:text-sky-300 uppercase">Simple Tx Isc (FLA/%Z)</div>
+                <div className="text-base font-extrabold font-mono-num text-[#0B1F3A] dark:text-white">{shortCircuit.simpleTransformerIscKA} kA</div>
+                <div className="text-[10px] text-slate-500">{transformer.ltFullLoadCurrentA}A ÷ {shortCircuit.transformerImpedancePct}%</div>
+              </div>
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-                <div className="text-[10px] font-semibold text-slate-500 uppercase">Terminal Fault I''k3</div>
+                <div className="text-[10px] font-semibold text-slate-500 uppercase">IEC 60909 Terminal I''k3</div>
                 <div className="text-base font-extrabold font-mono-num">{shortCircuit.terminalIscKA} kA</div>
                 <div className="text-[10px] text-slate-500">Incl. {shortCircuit.motorContributionKA} kA motor</div>
               </div>
@@ -675,6 +691,17 @@ export function SubstationReportView({
 
       case 'generator': {
         const block = findBlock('calc_gen');
+        if (generator.notConfigured) {
+          return (
+            <div className="space-y-3 text-xs">
+              <div className="rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 p-4 text-sky-950 dark:text-sky-200">
+                <div className="font-bold">Generator Not Yet Configured</div>
+                <p className="mt-1">{generator.suitabilitySummary}</p>
+              </div>
+              {block && <FormulaBox block={block} />}
+            </div>
+          );
+        }
         return (
           <div className="space-y-4 text-xs">
             {/* CRITICAL FIX: Standby vs Prime side-by-side */}
@@ -790,6 +817,15 @@ export function SubstationReportView({
             </div>
 
             <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3.5 space-y-1.5">
+              <div className="rounded-lg bg-slate-50 dark:bg-slate-800/70 px-3 py-2 font-mono-num text-[11px] space-y-1">
+                <div>
+                  <strong>Derating Breakdown (I_z = I_t × K_t × K_i × K_g × K_o × runs):</strong>{' '}
+                  It = {cable.perRunBaseAmpacityA} A/run × Kt ({cable.tempDerating}) × Ki ({cable.installDerating}) × Kg ({cable.groupingDerating}) × Ko ({cable.otherDerating}) = Product <strong>{cable.totalDerating}</strong> → Iz = <strong>{cable.totalDeratedAmpacityA} A</strong>
+                </div>
+                <div className={cable.ampacityPass ? 'text-emerald-700 dark:text-emerald-400 font-bold' : 'text-red-700 dark:text-red-400 font-bold'}>
+                  Coordination Check: Ib ({cable.ibCurrentA} A) ≤ In/Ir ({cable.designCurrentA} A) ≤ Iz ({cable.totalDeratedAmpacityA} A) → {cable.ampacityPass ? 'PASS' : 'FAIL'}
+                </div>
+              </div>
               <div><strong>Reference Table:</strong> {cable.referenceTableSource}</div>
               <div><strong>Neutral Conductor ({cable.harmonicNeutralPct}%):</strong> {cable.neutralConductorSpec}</div>
               <div><strong>Protective Earth (ECC / PE):</strong> {cable.earthConductorSpec}</div>
@@ -995,6 +1031,45 @@ export function SubstationReportView({
         )}
       </div>
 
+      {/* 50 kW SUBSTATION THRESHOLD NOTICE OR UTILITY APPROVAL CHECKLIST */}
+      {report.ltSupplyNotice ? (
+        <div
+          data-testid="lt-supply-threshold-notice"
+          className="rounded-2xl bg-sky-50 dark:bg-sky-950/35 border-2 border-sky-400 dark:border-sky-700 p-4 sm:p-5 space-y-2 text-xs text-sky-950 dark:text-sky-100"
+        >
+          <div className="flex items-center gap-2 text-sm font-extrabold text-sky-900 dark:text-sky-200">
+            <Info className="w-4 h-4 shrink-0" />
+            <span>LT Supply Threshold Notice (MD = {transformer.maxDemandKW} kW ≤ 50 kW)</span>
+          </div>
+          <p className="leading-relaxed font-semibold">{report.ltSupplyNotice}</p>
+        </div>
+      ) : report.utilityApprovalChecklist.length > 0 ? (
+        <div
+          data-testid="utility-approval-checklist"
+          className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3 text-xs shadow-sm"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-extrabold text-[#0B1F3A] dark:text-white">
+              Substation Required (MD = {transformer.maxDemandKW} kW &gt; 50 kW) — {input.utilityName} Utility Approval Checklist
+            </h3>
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200">
+              Typical practice — verify from BNBC 2020 / {input.utilityName} circular
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {report.utilityApprovalChecklist.map((chk, idx) => (
+              <div
+                key={idx}
+                className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700"
+              >
+                <div className="font-bold text-[#0B1F3A] dark:text-amber-300">{idx + 1}. {chk.item}</div>
+                <div className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">{chk.details}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       {/* CLEAN 8-CARD TOP RESULT SUMMARY (Section 13) */}
       <div
         data-testid="substation-top-summary"
@@ -1073,18 +1148,31 @@ export function SubstationReportView({
           <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             6. Generator (Standby / Prime)
           </div>
-          <div className="text-base font-extrabold font-mono-num text-[#0B1F3A] dark:text-white mt-1">
-            {generator.standbyKVA} kVA ({generator.standbyLoadingDeratedPct}%)
-          </div>
-          <div
-            className={`text-xs font-mono-num font-bold mt-1 ${
-              generator.suitableForContinuousPrime
-                ? 'text-emerald-700 dark:text-emerald-300'
-                : 'text-amber-700 dark:text-amber-300'
-            }`}
-          >
-            Prime {generator.primeKVA} kVA: {generator.primeLoadingDeratedPct}%
-          </div>
+          {generator.notConfigured ? (
+            <>
+              <div className="text-base font-extrabold text-slate-500 dark:text-slate-400 mt-1">
+                Not Configured
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                Enter Essential Load (kW) to size
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="text-base font-extrabold font-mono-num text-[#0B1F3A] dark:text-white mt-1">
+                {generator.standbyKVA} kVA ({generator.standbyLoadingDeratedPct}%)
+              </div>
+              <div
+                className={`text-xs font-mono-num font-bold mt-1 ${
+                  generator.suitableForContinuousPrime
+                    ? 'text-emerald-700 dark:text-emerald-300'
+                    : 'text-amber-700 dark:text-amber-300'
+                }`}
+              >
+                Prime {generator.primeKVA} kVA: {generator.primeLoadingDeratedPct}%
+              </div>
+            </>
+          )}
         </div>
 
         {/* 7. Main Cable Size */}

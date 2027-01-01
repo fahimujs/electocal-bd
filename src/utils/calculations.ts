@@ -35,11 +35,12 @@ export function nextStandardRating(required: number, table: number[]): number {
   return table[table.length - 1];
 }
 
-// BNBC ECC rule: not smaller than half of phase conductor, minimum 1.5 sq.mm Cu
+// IEC 60364-5-54 Table 54.2 ECC rule: S <= 16 -> S; 16 < S <= 35 -> 16; S > 35 -> S/2 (min 1.5 mm²)
 export function computeEccSizeMm2(phaseSizeMm2: number): number {
-  const half = phaseSizeMm2 / 2;
   const standardSizes = BNBC_CABLE_TABLE.map((c) => c.sizeMm2);
-  return nextStandardRating(Math.max(1.5, half), standardSizes);
+  if (phaseSizeMm2 <= 16) return nextStandardRating(Math.max(1.5, phaseSizeMm2), standardSizes);
+  if (phaseSizeMm2 <= 35) return 16;
+  return nextStandardRating(phaseSizeMm2 / 2, standardSizes);
 }
 
 export function selectCableByAmpacity(
@@ -116,10 +117,8 @@ export function calculateLoadSchedule(params: {
 
       const cat = item.category || 'Appliances';
       const itemDF = getItemDF(cat);
-      const itemPF =
-        dfMode === 'manual' && params.manualPowerFactor
-          ? params.manualPowerFactor
-          : Math.min(1, Math.max(0.1, item.pf || 0.85));
+      // Preserve each item's own power factor so vector PF = Total kW / Total kVA remains accurate
+      const itemPF = Math.min(1, Math.max(0.1, item.pf || 0.85));
 
       const demandW = w * itemDF;
       const demandKW = demandW / 1000;
@@ -239,12 +238,12 @@ export function calculateLoadSchedule(params: {
 
   const steps = [
     `1. Connected Load (CL) = Sum of all rooms = ${totalConnectedW.toLocaleString()} W = ${totalConnectedKW} kW`,
-    `2. Demand Factor Applied (${dfMode === 'category' ? 'Category-wise BNBC defaults' : `Manual DF ${overallDemandFactor}`}) → Maximum Demand = ${maxDemandKW} kW (Effective DF = ${overallDemandFactor})`,
+    `2. Demand Factor Applied (${dfMode === 'category' ? 'Category-wise typical defaults (editable — verify BNBC 2020)' : `Manual DF ${overallDemandFactor}`}) → Maximum Demand = ${maxDemandKW} kW (Effective DF = ${overallDemandFactor})`,
     `3. Vector Reactive Power ΣkVAR = ${totalDemandKVAR} kVAR → Overall Vector PF = ${maxDemandKW} / √(${maxDemandKW}² + ${totalDemandKVAR}²) = ${overallPowerFactor}`,
     `4. Maximum Demand Apparent Power = ${maxDemandKVA} kVA (MD Current: 1Φ = ${maxDemandCurrent1Phase} A, 3Φ = ${maxDemandCurrent3Phase} A)`,
     `5. Apply Spare / Safety Factor (×${sf}) → Final Design Load = ${designLoadKW} kW / ${designLoadKVA} kVA (Design Current: 1Φ = ${current1Phase} A, 3Φ = ${current3Phase} A)`,
     `6. Main Breaker (Next standard size ≥ ${designCurrent} A) → ${mainMccbSpec}`,
-    `7. Main Cable (Ampacity ≥ ${mainMccbAmps} A at 35°C, 0.94 derating) & ECC (≥ ½ phase, min 1.5) → ${mainCableSpec}`,
+    `7. Main Cable (Iz ≥ ${mainMccbAmps} A at 35°C, 0.94 derating) & PE/ECC (IEC 60364-5-54 Table 54.2) → ${mainCableSpec}`,
   ];
 
   const recommendationEn =
@@ -439,6 +438,8 @@ export function calculateBasic(
     value3?: number;
     conductor?: ConductorType;
     ohmSolveFor?: 'V' | 'I' | 'R';
+    vdLimitPercent?: number;
+    vdTempBasis?: 'cold_20c' | 'hot_70c_pvc' | 'hot_90c_xlpe';
   }
 ): BasicCalcOutput {
   const { phase, voltage, pf, value1, value2 = 1, value3 = 1 } = inputs;
@@ -687,56 +688,83 @@ export function calculateBasic(
         secondaryMetrics: [
           { label: 'Daily Consumption', value: `${dailyUnits} kWh/day` },
           { label: 'Load in kW', value: `${round3(value1 / 1000)} kW` },
-          { label: 'Est. Cost (@ 8 BDT/u)', value: `৳ ${round2(units * 8).toLocaleString()}` },
+          { label: 'Tariff Billing', value: 'Use BERC Slab Bill Tool' },
         ],
         formulaUsed: 'Units (kWh) = (Watt × Hours/Day × Days) / 1000',
         steps: [
           `Given: Load = ${value1} W, Usage = ${value2} hrs/day, Duration = ${value3} days`,
           `Total Watt-hours = ${value1} × ${value2} × ${value3} = ${(value1 * value2 * value3).toLocaleString()} Wh`,
           `Units (kWh) = ${(value1 * value2 * value3).toLocaleString()} / 1000 = ${units} kWh`,
+          `Note: Bangladesh electricity bills use progressive BERC tariff slabs + demand charge + 5% VAT (not a flat per-unit rate).`,
         ],
-        recommendationEn: `Use the Energy & Electricity Bill BD calculator for editable DESCO/DPDC/BREB/NESCO/WZPDCL tariff slabs.`,
-        recommendationBn: `সঠিক স্ল্যাব অনুযায়ী বিল হিসাব করতে "Energy & Electricity Bill BD" পেজ ব্যবহার করুন।`,
+        recommendationEn: `Open the Electricity Bill Calculator BD to compute exact BERC June 2026 slab costs (LT-A / LT-E / LT-C1 / LT-D1) with lifeline, demand charge, and 5% VAT.`,
+        recommendationBn: `সঠিক BERC স্ল্যাব ট্যারিফ, ডিমান্ড চার্জ ও ৫% ভ্যাটসহ বিল হিসাব করতে "Electricity Bill Calculator BD" ব্যবহার করুন।`,
       };
     }
     case 'voltage_drop': {
       const conductor = inputs.conductor ?? 'Cu';
+      const vdLimit = inputs.vdLimitPercent ?? 2.5;
+      const tempBasis = inputs.vdTempBasis ?? 'cold_20c';
       const spec =
         BNBC_CABLE_TABLE.find((c) => c.sizeMm2 === value3) ??
         BNBC_CABLE_TABLE.reduce((prev, curr) =>
           Math.abs(curr.sizeMm2 - value3) < Math.abs(prev.sizeMm2 - value3) ? curr : prev
         );
-      const r = conductor === 'Cu' ? spec.cuResistanceOhmPerKm : spec.alResistanceOhmPerKm;
+      const rhoCold = conductor === 'Cu' ? 0.0175 : 0.0282;
+      const rCold = round3((rhoCold / spec.sizeMm2) * 1000);
+      const rHot70 = conductor === 'Cu' ? spec.cuResistanceOhmPerKm : spec.alResistanceOhmPerKm;
+      const alpha = conductor === 'Cu' ? 0.00393 : 0.00403;
+      const rHot90 = round3(rCold * (1 + alpha * (90 - 20)));
+      const r =
+        tempBasis === 'cold_20c'
+          ? rCold
+          : tempBasis === 'hot_90c_xlpe'
+          ? rHot90
+          : rHot70;
+      const tempBasisLabel =
+        tempBasis === 'cold_20c'
+          ? `Cold 20°C (ρ = ${rhoCold} Ω·mm²/m → R = ${r} Ω/km)`
+          : tempBasis === 'hot_90c_xlpe'
+          ? `Operating Hot 90°C XLPE (R = ${r} Ω/km)`
+          : `Operating Hot 70°C PVC (R = ${r} Ω/km)`;
+      const limitSourceNote =
+        vdLimit <= 2.5
+          ? '2.5% limit: Typical practice for strict feeders / BNBC 2020 Part 8 Ch. 1 lighting/final-circuit check (verify exact clause from official BNBC 2020).'
+          : vdLimit <= 3.0
+          ? '3.0% limit: IEC 60364-5-52 Table G.52.1 lighting / NEC 210.19 FPN branch-circuit practice.'
+          : '5.0% limit: IEC 60364-5-52 Table G.52.1 general power / NEC total feeder+branch practice (verify project spec & BNBC 2020).';
       const x = spec.reactanceOhmPerKm;
       const sinPhi = Math.sqrt(Math.max(0, 1 - pf * pf));
       const factor = phase === '3-phase' ? SQRT3 : 2;
       const vDrop = round2((factor * value1 * value2 * (r * pf + x * sinPhi)) / 1000);
       const vDropPct = round2((vDrop / voltage) * 100);
       const receivingV = round2(voltage - vDrop);
-      const pass = vDropPct <= 5.0;
+      const pass = vDropPct <= vdLimit;
       return {
-        primaryAnswer: `${vDrop} V (${vDropPct}% — ${pass ? 'PASS' : 'FAIL > 5%'})`,
+        primaryAnswer: `${vDrop} V (${vDropPct}% — ${pass ? `PASS ≤ ${vdLimit}%` : `FAIL > ${vdLimit}%`})`,
         secondaryMetrics: [
           { label: 'Receiving Voltage', value: `${receivingV} V` },
-          { label: 'BNBC Status', value: pass ? 'PASS (≤ 5%)' : 'FAIL (> 5%)' },
-          { label: 'Cable R / X', value: `${r} / ${x} Ω/km` },
+          { label: `Limit Check (≤ ${vdLimit}%)`, value: pass ? `PASS (≤ ${vdLimit}%)` : `FAIL (> ${vdLimit}%)` },
+          { label: 'Resistance Basis', value: `${r} Ω/km (${tempBasis === 'cold_20c' ? '20°C Cold' : tempBasis === 'hot_90c_xlpe' ? '90°C XLPE' : '70°C PVC'})` },
+          { label: 'Reactance X', value: `${x} Ω/km` },
         ],
         formulaUsed:
           phase === '3-phase'
-            ? 'ΔV = √3 × I × L × (R·cosφ + X·sinφ) / 1000'
-            : 'ΔV = 2 × I × L × (R·cosφ + X·sinφ) / 1000',
+            ? `ΔV = √3 × I × L × (R·cosφ + X·sinφ) / 1000  |  Basis: ${tempBasisLabel}`
+            : `ΔV = 2 × I × L × (R·cosφ + X·sinφ) / 1000  |  Basis: ${tempBasisLabel}`,
         steps: [
-          `Given: I = ${value1} A, Length L = ${value2} m, Cable = ${spec.sizeMm2} sq.mm ${conductor}, V = ${voltage} V (${phase}), PF = ${pf}`,
-          `Cable parameters: R = ${r} Ω/km, X = ${x} Ω/km (verify from BRB/BBS/Paradise datasheet)`,
-          `ΔV = ${round3(factor)} × ${value1} × ${value2} × (${r}×${pf} + ${x}×${round3(sinPhi)}) / 1000 = ${vDrop} V`,
-          `% Voltage Drop = (${vDrop} / ${voltage}) × 100 = ${vDropPct}% (${pass ? 'Within 5% limit' : 'Exceeds 5% limit!'})`,
+          `Given: I = ${value1} A, Length L = ${value2} m, Cable = ${spec.sizeMm2} mm² ${conductor}, V = ${voltage} V (${phase}), PF = ${pf}`,
+          `Conductor Resistance Basis: ${tempBasisLabel}; Reactance X = ${x} Ω/km`,
+          `Substituted: ΔV = ${round3(factor)} × ${value1} × ${value2} × (${r} × ${pf} + ${x} × ${round3(sinPhi)}) / 1000 = ${vDrop} V`,
+          `Percentage Drop: (${vDrop} / ${voltage}) × 100 = ${vDropPct}% vs ${vdLimit}% limit → ${pass ? 'PASS' : 'FAIL'}`,
+          `Standard Basis: ${limitSourceNote}`,
         ],
         recommendationEn: pass
-          ? `Voltage drop (${vDropPct}%) stays within the 5% BNBC limit.`
-          : `WARNING: Voltage drop (${vDropPct}%) exceeds 5%! Upgrade to a larger cable cross-section.`,
+          ? `Voltage drop (${vDrop} V / ${vDropPct}%) passes the selected ${vdLimit}% limit under ${tempBasisLabel}. ${limitSourceNote}`
+          : `WARNING: Voltage drop (${vDrop} V / ${vDropPct}%) exceeds the ${vdLimit}% limit under ${tempBasisLabel}. Increase cable cross-section or shorten the run. ${limitSourceNote}`,
         recommendationBn: pass
-          ? `ভোল্টেজ ড্রপ (${vDropPct}%) ৫% নিরাপদ সীমার মধ্যে আছে।`
-          : `সতর্কতা! ভোল্টেজ ড্রপ (${vDropPct}%) ৫% ছাড়িয়ে গেছে। বড় সাইজের ক্যাবল ব্যবহার করুন।`,
+          ? `ভোল্টেজ ড্রপ (${vDrop}V / ${vDropPct}%) নির্ধারিত ${vdLimit}% সীমার মধ্যে আছে (${tempBasis === 'cold_20c' ? '২০°C কোল্ড রেজিস্ট্যান্স' : 'অপারেটিং হট রেজিস্ট্যান্স'})।`
+          : `সতর্কতা! ভোল্টেজ ড্রপ (${vDrop}V / ${vDropPct}%) নির্ধারিত ${vdLimit}% সীমা ছাড়িয়ে গেছে। বড় সাইজের ক্যাবল ব্যবহার করুন।`,
       };
     }
     case 'wire_resistance': {
@@ -828,11 +856,13 @@ export function calculateCableSizing(params: {
   }
   loadCurrent = round2(loadCurrent);
 
-  // BNBC Rule: Breaker = next standard above 1.25× Load Current; Cable capacity >= Breaker rating!
+  // Protection coordination (IEC 60364-4-43): Ib <= In <= Iz
   const designCurrent125 = round2(loadCurrent * 1.25);
   const recommendedBreakerAmps = nextStandardRating(designCurrent125, STANDARD_BREAKER_RATINGS);
 
-  const deratingTotal = round3(params.tempDerating * params.groupingDerating);
+  const safeKt = Math.min(1.0, Math.max(0.35, params.tempDerating));
+  const safeKg = Math.min(1.0, Math.max(0.35, params.groupingDerating));
+  const deratingTotal = round3(safeKt * safeKg);
   const requiredAmpacity = round2(recommendedBreakerAmps / Math.max(deratingTotal, 0.1));
 
   const sinPhi = Math.sqrt(Math.max(0, 1 - params.pf * params.pf));
@@ -846,26 +876,26 @@ export function calculateCableSizing(params: {
     return { dv: round2(dv), pct: round2(pct) };
   };
 
-  // Start with ampacity >= Breaker rating (BNBC safety coordination)
+  // Start with ampacity >= Breaker rating (IEC 60364-4-43 coordination)
   let initial = selectCableByAmpacity(recommendedBreakerAmps, params.conductor, deratingTotal, table);
   let chosenSpec = initial.spec;
   let runs = initial.runs;
 
-  // Enforce BNBC Section 4 minimum branch circuit cable rules
+  // Minimum branch circuit cable guidance (Typical practice — verify from BNBC 2020 / official source)
   let minRequiredSize = 1.5;
   let minRuleApplied: string | null = null;
   if (purpose === 'lighting') {
     minRequiredSize = 1.5;
   } else if (purpose === 'socket_13a') {
     minRequiredSize = 2.5;
-    if (chosenSpec.sizeMm2 < 2.5) minRuleApplied = 'BNBC practice: 13A general socket circuit min 2.5 sq.mm Cu';
+    if (chosenSpec.sizeMm2 < 2.5) minRuleApplied = '13A general socket min 2.5 sq.mm Cu (Typical practice — verify from BNBC 2020 / official source)';
   } else if (purpose === 'socket_15a') {
     if (params.lengthMeters > 30) {
       minRequiredSize = 6;
-      if (chosenSpec.sizeMm2 < 6) minRuleApplied = 'BNBC rule: 15A/20A socket circuit > 30m requires min 6 sq.mm Cu';
+      if (chosenSpec.sizeMm2 < 6) minRuleApplied = '15A/20A socket > 30m min 6 sq.mm Cu (Typical practice — verify from BNBC 2020 / official source)';
     } else {
       minRequiredSize = 4;
-      if (chosenSpec.sizeMm2 < 4) minRuleApplied = 'BNBC rule: 15A/20A power socket branch circuit requires min 4 sq.mm Cu';
+      if (chosenSpec.sizeMm2 < 4) minRuleApplied = '15A/20A power socket min 4 sq.mm Cu (Typical practice — verify from BNBC 2020 / official source)';
     }
   }
 
@@ -891,6 +921,7 @@ export function calculateCableSizing(params: {
 
   const rawAmpacity = params.conductor === 'Cu' ? chosenSpec.cuAmpacity : chosenSpec.alAmpacity;
   const selectedAmpacity = round2(rawAmpacity * runs * deratingTotal);
+  const coordinationPass = loadCurrent <= recommendedBreakerAmps && recommendedBreakerAmps <= selectedAmpacity;
   const eccSizeMm2 = computeEccSizeMm2(chosenSpec.sizeMm2);
   const voltageDropPass = drop.pct <= maxDrop;
   const coreLabel = params.phase === '3-phase' ? '3.5/4-Core' : '2-Core';
@@ -901,23 +932,23 @@ export function calculateCableSizing(params: {
 
   const formulaUsed =
     params.phase === '3-phase'
-      ? 'I_brk ≥ 1.25×I  |  Cable Ampacity ≥ I_brk / (k_t×k_g)  |  ECC ≥ Phase/2 (min 1.5)\nΔV = √3·I·L·(R·cosφ + X·sinφ)/1000'
-      : 'I_brk ≥ 1.25×I  |  Cable Ampacity ≥ I_brk / (k_t×k_g)  |  ECC ≥ Phase/2 (min 1.5)\nΔV = 2·I·L·(R·cosφ + X·sinφ)/1000';
+      ? 'I_z = I_t × K_t × K_g   |   I_b ≤ I_n ≤ I_z   |   ECC: IEC 60364-5-54 Table 54.2\nΔV = √3·I·L·(R·cosφ + X·sinφ)/1000'
+      : 'I_z = I_t × K_t × K_g   |   I_b ≤ I_n ≤ I_z   |   ECC: IEC 60364-5-54 Table 54.2\nΔV = 2·I·L·(R·cosφ + X·sinφ)/1000';
 
   const steps = [
-    `1. Load Current I = ${loadCurrent} A → With 1.25× Safety/Spare Factor = ${designCurrent125} A → Matching Breaker = ${recommendedBreakerAmps} A`,
-    `2. BNBC Rule (Cable Capacity ≥ Breaker Rating): Derating k_t (${params.tempDerating}) × k_g (${params.groupingDerating}) = ${deratingTotal} → Required Base Ampacity = ${requiredAmpacity} A`,
-    `3. Ampacity-based Cable = ${initial.runs > 1 ? `${initial.runs}×` : ''}${initial.spec.sizeMm2} sq.mm ${params.conductor}`,
-    ...(minRuleApplied ? [`4. Minimum Circuit Rule Applied: ${minRuleApplied}`] : []),
+    `1. Load Current Ib = ${loadCurrent} A → With 1.25× Typical Spare Factor = ${designCurrent125} A → Breaker In = ${recommendedBreakerAmps} A`,
+    `2. Cable Derating (IEC 60364-5-52): Kt (${safeKt}) × Kg (${safeKg}) = ${deratingTotal} → Iz = It (${rawAmpacity} A${runs > 1 ? ` × ${runs}` : ''}) × ${deratingTotal} = ${selectedAmpacity} A`,
+    `3. Coordination Check (IEC 60364-4-43): Ib (${loadCurrent} A) ≤ In (${recommendedBreakerAmps} A) ≤ Iz (${selectedAmpacity} A) → ${coordinationPass ? 'PASS' : 'FAIL'}`,
+    ...(minRuleApplied ? [`4. Minimum Circuit Guidance Applied: ${minRuleApplied}`] : []),
     ...(upsizedForVDrop
       ? [`Voltage Drop > ${maxDrop}% → Safely upsized to ${chosenSpec.sizeMm2} sq.mm ${params.conductor}`]
       : []),
     `Voltage Drop over ${params.lengthMeters} m: ΔV = ${drop.dv} V (${drop.pct}% of ${params.voltage}V) → ${voltageDropPass ? `PASS (≤ ${maxDrop}%)` : `FAIL (> ${maxDrop}%)`}`,
-    `ECC (Earth Continuity Conductor) = ≥ ½ Phase (min 1.5 sq.mm) → ${eccSizeMm2} sq.mm Cu PVC (Green/Green-Yellow)`,
+    `ECC (IEC 60364-5-54 Table 54.2: S≤16→S, 16<S≤35→16, S>35→S/2) → ${eccSizeMm2} sq.mm Cu PVC (Green/Green-Yellow)`,
   ];
 
   const recommendationEn = voltageDropPass
-    ? `Use ${cableDesignation} (Derated capacity ${selectedAmpacity} A ≥ ${recommendedBreakerAmps}A breaker). Voltage drop is ${drop.pct}% (PASS). Colour code: R-Red, Y-Yellow, B-Blue, N-Black, Earth-Green. Verify final ampacity from BRB / BBS / Paradise datasheet.`
+    ? `Use ${cableDesignation} (Derated capacity Iz = ${selectedAmpacity} A ≥ In = ${recommendedBreakerAmps} A → ${coordinationPass ? 'PASS' : 'FAIL'}). Voltage drop is ${drop.pct}% (PASS). Verify final ampacity from BRB / BBS / Paradise datasheet.`
     : `WARNING: Voltage drop is ${drop.pct}% (> ${maxDrop}%). Use parallel runs or shorten the feeder distance. Verify from BRB / BBS / Paradise datasheet.`;
 
   const recommendationBn = voltageDropPass
@@ -1012,10 +1043,10 @@ export function calculateBreakerSizing(params: {
 
   const steps = [
     `1. Load Current I_load = ${params.loadCurrent} A (${params.phase}, Mode: ${params.mode.toUpperCase()})`,
-    `2. Apply BNBC Spare / Safety Factor (${round2(factor * 100)}%) → ${params.loadCurrent} × ${factor} = ${minBreakerAmps} A`,
+    `2. Apply Typical Practice Spare / Safety Factor (${round2(factor * 100)}%, verify from BNBC 2020 / project spec) → ${params.loadCurrent} × ${factor} = ${minBreakerAmps} A`,
     `3. Select next standard rating from 6A–1600A table → ${recommendedRating} A`,
     `4. Device Family: ${recommendedRating <= 63 ? '≤ 63A → MCB' : recommendedRating <= 800 ? '80A–800A → MCCB' : '> 800A → ACB'}`,
-    `5. Pole Config: ${poles} | Curve: Type ${tripCurve} (Lighting=B, AC/Mixed=C, Heavy Motor=D). Ensure Cable Capacity ≥ ${recommendedRating} A!`,
+    `5. Pole Config: ${poles} | Curve: Type ${tripCurve} (Lighting=B, AC/Mixed=C, Heavy Motor=D). Enforce IEC 60364-4-43 coordination: Ib ≤ In (${recommendedRating} A) ≤ Iz!`,
   ];
 
   const recommendationEn = `Install ${fullSpec}. Ensure feeder cable capacity ≥ ${recommendedRating} A, keep spare DB ways, label circuits clearly, and pair domestic final circuits with ${rccbSuggestion}.`;
@@ -1479,7 +1510,7 @@ export function calculateGenerator(params: {
   const steps = [
     `1. Essential / Running Load = ${params.runningLoadKW} kW (${runningKVA} kVA at 0.8 PF)`,
     `2. Largest Motor / AC Starting Surge = ${params.largestMotorKW} kW × (${params.startingMultiplier} − 1) = ${startingSurgeKW} kW → Peak = ${peakKW} kW`,
-    `3. Apply BNBC Safety Factor (×${marginMult}, ensuring ≤80% continuous load) = ${requiredKWWithMargin} kW`,
+    `3. Apply Typical Practice Margin (×${marginMult}, ensuring ≤80% continuous load — verify ISO 8528 / project spec) = ${requiredKWWithMargin} kW`,
     `4. Required Generator kVA = ${requiredKWWithMargin} / ${genPF} = ${requiredKVA} kVA`,
     `5. Selected Standard Diesel Generator = ${standardGeneratorKVA} kVA (${ratedOutputKW} kW) → Running Load = ${continuousLoadingPercent}% (≤ 80% SAFE)`,
     `6. Estimated Diesel Consumption: ~${fuel75LoadLph} L/hr (75% load) | ~${fuel100LoadLph} L/hr (100% load)`,
@@ -1506,16 +1537,25 @@ export function calculateGenerator(params: {
 }
 
 // ============================================================
-// 9. SOLAR SYSTEM CALCULATION
+// 9. SOLAR SYSTEM CALCULATION (Transparent — zero hidden factors)
 // ============================================================
 export interface SolarResult {
   dailyEnergyKWh: number;
+  performanceRatio: number;
+  batteryEfficiency: number;
+  batteryDoD: number;
+  usableBackupWh: number;
+  grossBatteryWh: number;
+  exactBatteryAh: number;
   requiredSolarKWp: number;
   panelCount: number;
   installedKWp: number;
   inverterKVA: number;
   batteryBankAh: number;
   batteryCount200Ah: number;
+  mpptRawAmps: number;
+  mpptSafetyMargin: number;
+  mpptRequiredAmps: number;
   mpptControllerAmps: number;
   roofAreaSqFt: number;
   roofAreaSqM: number;
@@ -1530,62 +1570,94 @@ export function calculateSolar(params: {
   inputMode: 'daily_kwh' | 'monthly_units';
   energyValue: number;
   peakLoadW: number;
+  backupLoadW?: number;
+  usableBackupWh?: number;
   panelWatt: number;
   sunHours: number;
+  performanceRatio?: number;
   systemVoltage: 12 | 24 | 48;
   autonomyHours: number;
   batteryDoD?: number;
+  batteryEfficiency?: number;
+  mpptSafetyMargin?: number;
 }): SolarResult {
   const dailyEnergyKWh =
     params.inputMode === 'monthly_units' ? round2(params.energyValue / 30) : round2(params.energyValue);
-  const systemEfficiency = 0.78;
-  const requiredSolarKWp = round2(dailyEnergyKWh / (params.sunHours * systemEfficiency));
+  const performanceRatio = Math.min(0.95, Math.max(0.5, params.performanceRatio ?? 0.75));
+  const requiredSolarKWp = round2(dailyEnergyKWh / (params.sunHours * performanceRatio));
   const panelCount = Math.max(1, Math.ceil((requiredSolarKWp * 1000) / params.panelWatt));
   const installedKWp = round2((panelCount * params.panelWatt) / 1000);
 
   const peakKVA = (params.peakLoadW * 1.25) / (1000 * 0.85);
-  const inverterKVA = nextStandardRating(Math.max(peakKVA, installedKWp), [1, 1.5, 2, 3, 5, 6, 8, 10, 12, 15, 20, 25, 30, 50, 100]);
+  const inverterKVA = nextStandardRating(Math.max(peakKVA, installedKWp), [
+    1, 1.5, 2, 3, 5, 6, 8, 10, 12, 15, 20, 25, 30, 50, 100,
+  ]);
 
-  const dod = params.batteryDoD ?? 0.5;
-  const backupWh = dailyEnergyKWh * 1000 * (params.autonomyHours / 24);
-  const batteryBankAh = Math.ceil(backupWh / (params.systemVoltage * dod * 0.9));
+  const dod = Math.min(0.95, Math.max(0.2, params.batteryDoD ?? 0.5));
+  const batteryEfficiency = Math.min(0.98, Math.max(0.5, params.batteryEfficiency ?? 0.85));
+  const effectiveBackupLoadW = params.backupLoadW ?? params.peakLoadW;
+  const usableBackupWh = round2(
+    params.usableBackupWh !== undefined
+      ? params.usableBackupWh
+      : effectiveBackupLoadW * params.autonomyHours
+  );
+  const grossBatteryWh = round2(usableBackupWh / (dod * batteryEfficiency));
+  const exactBatteryAh = round2(grossBatteryWh / params.systemVoltage);
+  const batteryBankAh = Math.max(1, Math.round(exactBatteryAh));
   const stringsInSeries = params.systemVoltage / 12;
   const parallelStrings = Math.max(1, Math.ceil(batteryBankAh / 200));
   const batteryCount200Ah = stringsInSeries * parallelStrings;
 
-  const mpptControllerAmps = nextStandardRating(((installedKWp * 1000) / params.systemVoltage) * 1.25, [20, 30, 40, 60, 80, 100, 120, 150, 200]);
+  const mpptSafetyMargin = Math.max(1.0, params.mpptSafetyMargin ?? 1.25);
+  const arrayWatts = round2(installedKWp * 1000);
+  const mpptRawAmps = round2(arrayWatts / params.systemVoltage);
+  const mpptRequiredAmps = round2(mpptRawAmps * mpptSafetyMargin);
+  const mpptControllerAmps = nextStandardRating(mpptRequiredAmps, [
+    20, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300,
+  ]);
 
   const roofAreaSqFt = round2(panelCount * 28);
   const roofAreaSqM = round2(roofAreaSqFt * 0.0929);
 
   const netMeteringNote =
     installedKWp >= 1
-      ? 'Eligible for SREDA Bangladesh Net Metering Guidelines (Grid-Tied bi-directional meter with DESCO/DPDC/BREB/NESCO/WZPDCL — verify current net metering rules with local utility).'
-      : 'For systems < 1 kWp, use off-grid / hybrid IPS backup mode.';
+      ? 'Bangladesh SREDA Net Metering Guidelines (2018 / updated): Eligible for 3-phase bi-directional net meter with DESCO/DPDC/BREB/NESCO/BPDB/WZPDCL up to 70% of sanctioned load (grid-tied without battery). Confirm current net-metering capacity cap & inverter certification with local utility.'
+      : 'Systems below 1 kWp are typically installed as off-grid or hybrid IPS backup; confirm utility eligibility for net metering.';
 
   const formulaUsed =
-    'kWp = Daily kWh / (PSH × 0.78)  |  Panels = (kWp×1000)/W_panel  |  Battery Ah = Backup Wh / (V_sys × DoD × 0.9)';
+    'kWp = Daily kWh / (PSH × PR)  |  Gross Wh = Usable Wh / (DoD × η)  |  Ah = Gross Wh / V_sys  |  I_MPPT = (Array W / V_sys) × Margin';
 
   const steps = [
-    `1. Daily Energy Need = ${dailyEnergyKWh} kWh/day (Bangladesh Peak Sun Hours = ${params.sunHours} hrs)`,
-    `2. Required Array Size (78% overall efficiency) = ${dailyEnergyKWh} / (${params.sunHours} × 0.78) = ${requiredSolarKWp} kWp`,
-    `3. Number of ${params.panelWatt}W Mono-PERC Panels = ceil(${round2(requiredSolarKWp * 1000)} / ${params.panelWatt}) = ${panelCount} panels (${installedKWp} kWp total)`,
-    `4. Inverter Sizing (1.25× peak load / array match) = ${inverterKVA} kVA Hybrid/On-Grid Inverter`,
-    `5. Battery Bank (${params.autonomyHours}h backup, ${params.systemVoltage}V, DoD ${dod * 100}%) = ${batteryBankAh} Ah → ${batteryCount200Ah} × (12V 200Ah) batteries`,
-    `6. MPPT Charge Controller = ${mpptControllerAmps} A (${params.systemVoltage}V) | Shadow-free Roof Area ≈ ${roofAreaSqFt} sq.ft (${roofAreaSqM} sq.m)`,
+    `1. Daily Energy Demand = ${dailyEnergyKWh} kWh/day, Peak Sun Hours (PSH) = ${params.sunHours} h, Performance Ratio (PR) = ${performanceRatio}`,
+    `2. Required Array Size: kWp = ${dailyEnergyKWh} / (${params.sunHours} × ${performanceRatio}) = ${requiredSolarKWp} kWp`,
+    `3. Panels (${params.panelWatt} W each): ceil(${round2(requiredSolarKWp * 1000)} / ${params.panelWatt}) = ${panelCount} panels → Installed Array = ${installedKWp} kWp (${arrayWatts} W)`,
+    `4. Battery Usable Energy: ${params.usableBackupWh !== undefined ? `${usableBackupWh} Wh (entered directly)` : `${effectiveBackupLoadW} W × ${params.autonomyHours} h = ${usableBackupWh} Wh`}`,
+    `5. Battery Gross Energy: Gross Wh = ${usableBackupWh} / (DoD ${dod} × η ${batteryEfficiency}) = ${grossBatteryWh} Wh`,
+    `6. Battery Bank Capacity: Ah = ${grossBatteryWh} / ${params.systemVoltage} V = ${exactBatteryAh} Ah → ${batteryBankAh} Ah (${batteryCount200Ah} × 12V 200Ah)`,
+    `7. MPPT Charge Controller: I_MPPT = (${arrayWatts} W / ${params.systemVoltage} V) × ${mpptSafetyMargin} margin = ${mpptRawAmps} A × ${mpptSafetyMargin} = ${mpptRequiredAmps} A → Select ${mpptControllerAmps} A (${params.systemVoltage}V)`,
+    `8. Inverter Rating: max(1.25 × ${params.peakLoadW}W / 0.85 PF, ${installedKWp} kWp) → ${inverterKVA} kVA | Est. Roof Area ≈ ${roofAreaSqFt} sq.ft (${roofAreaSqM} m²)`,
   ];
 
-  const recommendationEn = `Install ${panelCount} × ${params.panelWatt}W solar panels (${installedKWp} kWp) tilted 23° South (Bangladesh latitude) with a ${inverterKVA} kVA inverter. ${netMeteringNote}`;
-  const recommendationBn = `বাংলাদেশের জন্য ২৩° দক্ষিণমুখী করে ${panelCount}টি ${params.panelWatt}W সোলার প্যানেল (${installedKWp} kWp) এবং ${inverterKVA} kVA ইনভার্টার বসান। আনুমানিক ছাদের জায়গা ${roofAreaSqFt} বর্গফুট প্রয়োজন।`;
+  const recommendationEn = `Required PV array is ${requiredSolarKWp} kWp (${panelCount} × ${params.panelWatt}W = ${installedKWp} kWp tilted ~23° South for Bangladesh), ${inverterKVA} kVA inverter, ${batteryBankAh} Ah (${params.systemVoltage}V) battery bank, and ${mpptControllerAmps}A MPPT controller. Typical practice — verify module Voc/Isc & utility SREDA net-metering rules before procurement.`;
+  const recommendationBn = `প্রয়োজনীয় সোলার অ্যারে ${requiredSolarKWp} kWp (${panelCount}টি ${params.panelWatt}W প্যানেল = ${installedKWp} kWp, ২৩° দক্ষিণমুখী), ${inverterKVA} kVA ইনভার্টার, ${batteryBankAh} Ah (${params.systemVoltage}V) ব্যাটারি ব্যাংক এবং ${mpptControllerAmps}A MPPT কন্ট্রোলার প্রয়োজন।`;
 
   return {
     dailyEnergyKWh,
+    performanceRatio,
+    batteryEfficiency,
+    batteryDoD: dod,
+    usableBackupWh,
+    grossBatteryWh,
+    exactBatteryAh,
     requiredSolarKWp,
     panelCount,
     installedKWp,
     inverterKVA,
     batteryBankAh,
     batteryCount200Ah,
+    mpptRawAmps,
+    mpptSafetyMargin,
+    mpptRequiredAmps,
     mpptControllerAmps,
     roofAreaSqFt,
     roofAreaSqM,
@@ -1604,6 +1676,9 @@ export interface EarthingResult {
   singleRodResistance: number;
   requiredRods: number;
   achievedResistance: number;
+  targetResistance: number;
+  targetMet: boolean;
+  redesignSuggestions: string[];
   recommendedSpacingM: number;
   rodSpec: string;
   formulaUsed: string;
@@ -1626,31 +1701,53 @@ export function calculateEarthing(params: {
 
   let requiredRods = 1;
   let achievedResistance = singleRodResistance;
+  let lastMutualFactor = 1.0;
 
   while (achievedResistance > params.targetResistance && requiredRods < 24) {
     requiredRods += 1;
-    const mutualFactor = requiredRods === 2 ? 1.12 : requiredRods <= 4 ? 1.2 : 1.3;
-    achievedResistance = round2((singleRodResistance / requiredRods) * mutualFactor);
+    lastMutualFactor = requiredRods === 2 ? 1.12 : requiredRods <= 4 ? 1.2 : 1.3;
+    achievedResistance = round2((singleRodResistance / requiredRods) * lastMutualFactor);
   }
 
+  const targetMet = achievedResistance <= params.targetResistance;
   const recommendedSpacingM = round2(L * 2);
-  const rodSpec = `${requiredRods} × (${L}m long, ${params.rodDiameterMm}mm Ø Copper/GI Electrode) spaced ≥ ${recommendedSpacingM}m apart`;
+  const rodSpec = targetMet
+    ? `${requiredRods} × (${L}m long, ${params.rodDiameterMm}mm Ø Copper/GI Electrode) spaced ≥ ${recommendedSpacingM}m apart`
+    : `Target ≤ ${params.targetResistance} Ω NOT achievable with ≤ 24 standard ${L}m rods (best = ${achievedResistance} Ω) — Redesign required`;
+
+  const redesignSuggestions = targetMet
+    ? []
+    : [
+        `Use deeper driven electrodes (e.g. 6 m – 12 m deep bore earthing) to reach lower-resistivity moist soil layers.`,
+        `Apply chemical/backfill enhancement (bentonite, conductive concrete / Marconite, or salt-charcoal pit treatment) to reduce effective soil resistivity ρ.`,
+        `Design an interconnected horizontal earthing mesh / counterpoise grid (IEEE Std 80 / BS 7430) with copper strip/conductor.`,
+        `Perform a site 4-pin Wenner soil resistivity survey to verify actual soil layers before construction.`,
+      ];
 
   const formulaUsed = 'R₁ = (ρ / 2πL) × [ln(4L / d) − 1]   |   R_total ≈ (R₁ / n) × F_mutual';
   const steps = [
     `1. Given: Soil Resistivity ρ = ${rho} Ω·m, Target R ≤ ${params.targetResistance} Ω, Rod L = ${L} m, Ø = ${params.rodDiameterMm} mm`,
-    `2. Single Rod Resistance R₁ = (${rho} / (2π × ${L})) × [ln(${round2((4 * L) / dMeters)}) − 1] = ${singleRodResistance} Ω`,
-    `3. Parallel Earth Pits Required to achieve ≤ ${params.targetResistance} Ω = ${requiredRods} pits`,
-    `4. Preliminary Estimated Combined Resistance = ${achievedResistance} Ω (with ${recommendedSpacingM} m minimum pit spacing)`,
+    `2. Single Rod Resistance: R₁ = (${rho} / (2π × ${L})) × [ln(${round2((4 * L) / dMeters)}) − 1] = ${singleRodResistance} Ω`,
+    `3. Parallel Rods Evaluated: n = ${requiredRods}, Mutual Factor F = ${lastMutualFactor} → R_total = (${singleRodResistance} / ${requiredRods}) × ${lastMutualFactor} = ${achievedResistance} Ω`,
+    targetMet
+      ? `4. Target Check: ${achievedResistance} Ω ≤ ${params.targetResistance} Ω → PRELIMINARY TARGET MET (minimum spacing ${recommendedSpacingM} m; verify with 3-point earth tester)`
+      : `4. Target Check: ${achievedResistance} Ω > ${params.targetResistance} Ω even at 24 rods → TARGET NOT MET — REDESIGN REQUIRED (do NOT build 24 shallow rods).`,
   ];
 
-  const recommendationEn = `PRELIMINARY ESTIMATE: Construct ${rodSpec} with watering & maintenance access chamber. BNBC Targets: Substation ≤ 1Ω, Building < 5Ω, LPS < 10Ω. ECC wire must be ≥ ½ of phase conductor (min 1.5 sq.mm). Final resistance MUST be verified by earth tester measurement.`;
-  const recommendationBn = `প্রাথমিক হিসাব: টার্গেট (≤ ${params.targetResistance} Ω) পেতে কমপক্ষে ${requiredRods}টি আর্থিং পিট (${recommendedSpacingM} মিটার দূরত্বে) নির্মাণ করুন। চূড়ান্ত মান অবশ্যই আর্থ টেস্টার দিয়ে পরিমাপ করে নিশ্চিত করতে হবে।`;
+  const recommendationEn = targetMet
+    ? `PRELIMINARY ESTIMATE: Construct ${rodSpec} with watering & inspection chamber. Typical Bangladesh targets (verify from BNBC 2020 Part 8 Ch. 1): Substation ≤ 1 Ω, Building < 5 Ω, LPS < 10 Ω. Final resistance MUST be verified by 3-point earth tester measurement.`
+    : `TARGET NOT MET — REDESIGN REQUIRED: Even 24 parallel ${L} m rods in ${rho} Ω·m soil achieve only ${achievedResistance} Ω (exceeds ${params.targetResistance} Ω target). Do NOT construct 24 shallow rods — redesign using deep bore electrodes, bentonite/conductive backfill, or an IEEE 80 earthing grid.`;
+  const recommendationBn = targetMet
+    ? `প্রাথমিক হিসাব: টার্গেট (≤ ${params.targetResistance} Ω) পেতে কমপক্ষে ${requiredRods}টি আর্থিং পিট (${recommendedSpacingM} মিটার দূরত্বে) নির্মাণ করুন। চূড়ান্ত মান অবশ্যই আর্থ টেস্টার দিয়ে পরিমাপ করে নিশ্চিত করতে হবে।`
+    : `টার্গেট পূরণ হয়নি — রি-ডিজাইন প্রয়োজন: ${rho} Ω·m মাটিতে ২৪টি ${L} মিটার রড বসিয়েও ${achievedResistance} Ω পাওয়া যাচ্ছে (টার্গেট ≤ ${params.targetResistance} Ω)। গভীর বোর আর্থিং, বেন্টোনাইট/কেমিক্যাল ট্রিটমেন্ট অথবা আর্থিং গ্রিড ডিজাইন করুন।`;
 
   return {
     singleRodResistance,
     requiredRods,
     achievedResistance,
+    targetResistance: params.targetResistance,
+    targetMet,
+    redesignSuggestions,
     recommendedSpacingM,
     rodSpec,
     formulaUsed,
@@ -1792,24 +1889,44 @@ export function calculateEnergyBill(params: {
   demandChargePerKw: number;
   vatPercent: number;
   slabs: TariffSlab[];
+  lifelineEnabled?: boolean;
+  lifelineMaxUnits?: number;
+  lifelineRateBdt?: number;
+  meterRentBdt?: number;
 }): EnergyBillResult {
   const units = Math.max(0, round2(params.totalUnits));
+  const lifelineEnabled = params.lifelineEnabled ?? true;
+  const lifelineMax = params.lifelineMaxUnits ?? 50;
+  const lifelineRate = params.lifelineRateBdt ?? 4.63;
+  const meterRentBdt = Math.max(0, round2(params.meterRentBdt ?? 0));
+
   const slabBreakdown: BillSlabBreakdown[] = [];
   let energyCharge = 0;
 
-  for (const slab of params.slabs) {
-    if (units <= slab.minUnit) continue;
-    const upper = slab.maxUnit === null ? units : Math.min(units, slab.maxUnit);
-    const slabUnits = round2(Math.max(0, upper - slab.minUnit));
-    if (slabUnits > 0) {
-      const amount = round2(slabUnits * slab.rateBdt);
-      slabBreakdown.push({
-        label: slab.label,
-        units: slabUnits,
-        rateBdt: slab.rateBdt,
-        amountBdt: amount,
-      });
-      energyCharge += amount;
+  if (lifelineEnabled && units > 0 && units <= lifelineMax) {
+    const amount = round2(units * lifelineRate);
+    slabBreakdown.push({
+      label: `Lifeline (0 – ${lifelineMax} Units)`,
+      units,
+      rateBdt: lifelineRate,
+      amountBdt: amount,
+    });
+    energyCharge = amount;
+  } else {
+    for (const slab of params.slabs) {
+      if (units <= slab.minUnit) continue;
+      const upper = slab.maxUnit === null ? units : Math.min(units, slab.maxUnit);
+      const slabUnits = round2(Math.max(0, upper - slab.minUnit));
+      if (slabUnits > 0) {
+        const amount = round2(slabUnits * slab.rateBdt);
+        slabBreakdown.push({
+          label: slab.label,
+          units: slabUnits,
+          rateBdt: slab.rateBdt,
+          amountBdt: amount,
+        });
+        energyCharge += amount;
+      }
     }
   }
 
@@ -1817,20 +1934,20 @@ export function calculateEnergyBill(params: {
   const demandChargeBdt = round2(params.sanctionedLoadKW * params.demandChargePerKw);
   const subTotal = energyCharge + demandChargeBdt;
   const vatBdt = round2(subTotal * (params.vatPercent / 100));
-  const totalBillBdt = round2(subTotal + vatBdt);
+  const totalBillBdt = round2(subTotal + vatBdt + meterRentBdt);
   const avgCostPerUnit = units > 0 ? round2(totalBillBdt / units) : 0;
 
-  const formulaUsed = 'Units = (W × Hrs × Days) / 1000  |  Total Bill = Σ(Slab Units × Rate) + Demand Charge + VAT';
+  const formulaUsed = 'Units = (W × Hrs × Days) / 1000  |  Total Bill = Energy + Demand + 5% VAT + Meter Rent';
   const steps = [
-    `1. Total Monthly Consumption = ${units} Units (kWh) under ${params.provider}`,
+    `1. Total Monthly Consumption = ${units} Units (kWh) under ${params.provider} (BERC June 2026 LT-A)`,
     ...slabBreakdown.map((s, idx) => `${idx + 2}. Slab (${s.label}): ${s.units} u × ৳${s.rateBdt} = ৳${s.amountBdt.toFixed(2)}`),
     `Energy Charge Subtotal = ৳${energyCharge.toFixed(2)}`,
-    `Demand Charge (${params.sanctionedLoadKW} kW × ৳${params.demandChargePerKw}) = ৳${demandChargeBdt.toFixed(2)}`,
-    `VAT (${params.vatPercent}%) = ৳${vatBdt.toFixed(2)} → Grand Total = ৳${totalBillBdt.toFixed(2)}`,
+    `Demand Charge (Sanctioned ${params.sanctionedLoadKW} kW × ৳${params.demandChargePerKw}/kW) = ৳${demandChargeBdt.toFixed(2)}`,
+    `VAT (${params.vatPercent}% on ৳${subTotal.toFixed(2)}) = ৳${vatBdt.toFixed(2)} | Meter Rent = ৳${meterRentBdt.toFixed(2)} → Grand Total = ৳${totalBillBdt.toFixed(2)}`,
   ];
 
-  const recommendationEn = `Average effective rate is ৳${avgCostPerUnit}/unit. Note: Electricity tariffs are set by BERC orders and change periodically — always verify the latest tariff from ${params.provider} / BERC and edit slab rates above as needed.`;
-  const recommendationBn = `আপনার প্রতি ইউনিট গড় খরচ ৳${avgCostPerUnit}। বিঃদ্রঃ বিদ্যুৎ ট্যারিফ BERC দ্বারা পরিবর্তিত হয় — সর্বশেষ রেট ${params.provider} / BERC থেকে যাচাই করে উপরের স্ল্যাব রেট এডিট করে নিন।`;
+  const recommendationEn = `Average effective rate is ৳${avgCostPerUnit}/unit (BERC LT-A June 2026 billing month; all slab rates & meter rent are editable). Always verify latest tariff orders from ${params.provider} / BERC.`;
+  const recommendationBn = `আপনার প্রতি ইউনিট গড় খরচ ৳${avgCostPerUnit} (BERC LT-A জুন ২০২৬ ট্যারিফ; সব রেট এডিটযোগ্য)। সর্বশেষ রেট ${params.provider} / BERC থেকে যাচাই করুন।`;
 
   return {
     totalUnits: units,

@@ -93,6 +93,21 @@ export function CableReportView({ report }: CableReportViewProps) {
 
   return (
     <div className="space-y-4">
+      {report.checkMode === 'manual_check' && (
+        <div
+          className={`rounded-xl border p-3.5 text-xs sm:text-sm font-semibold flex flex-wrap items-center justify-between gap-2 ${
+            voltageDrop.pass && breaker.overloadCoordinationPass
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-950 dark:text-emerald-100'
+              : 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700 text-rose-950 dark:text-rose-100'
+          }`}
+        >
+          <span>
+            Manual Size Check: <strong>{cable.sizeDisplayPerRun} {input.conductor} {input.insulation}</strong> ({cable.parallelRuns} run{cable.parallelRuns > 1 ? 's' : ''}) — ΔV = {voltageDrop.dropV} V ({voltageDrop.dropPercent}% vs ≤ {voltageDrop.limitPercent}%) · Iz = {cable.totalDeratedAmpacityA} A · Ib ≤ In ≤ Iz: {breaker.overloadCoordinationPass ? 'PASS' : 'FAIL'}
+          </span>
+          <VerificationBadge status={voltageDrop.pass && breaker.overloadCoordinationPass ? 'PASS' : 'FAIL'} />
+        </div>
+      )}
+
       {/* Critical Single-Phase Warning Banner (Phase NEVER Auto-Changed) */}
       {singlePhaseOverloadWarning && (
         <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border-2 border-rose-400 dark:border-rose-700 p-4 flex items-start gap-3">
@@ -240,25 +255,40 @@ export function CableReportView({ report }: CableReportViewProps) {
           </div>
 
           <CheckLine
-            label="ECC / PE Earth Conductor (Adiabatic S = I√t / k)"
-            pass={ecc.adiabaticVerified}
+            label="ECC / PE Earth Conductor (IEC 60364-5-54)"
+            pass={ecc.adiabaticVerified === null ? true : ecc.adiabaticVerified}
             detail={
-              ecc.adiabaticMinTotalAreaMm2 !== null
-                ? `Selected ${ecc.totalArrangementDisplay} (Total ${ecc.totalEccAreaMm2} mm² ≥ Adiabatic min ${ecc.adiabaticMinTotalAreaMm2} mm² · Table 54.2 ref: ${formatCableSizeBd(ecc.table54_2SizePerRunMm2, input.construction)}/run)`
-                : `Preliminary Table 54.2 ref: ${ecc.totalArrangementDisplay} — enter earth-fault kA for adiabatic check`
+              ecc.adiabaticMinTotalAreaMm2 !== null && shortCircuit.earthFaultKA !== null
+                ? `Adiabatic (If=${shortCircuit.earthFaultKA} kA, t=${shortCircuit.disconnectionTimeS}s, k=${ecc.kFactor}): Selected ${ecc.totalArrangementDisplay} (${ecc.totalEccAreaMm2} mm² vs min ${ecc.adiabaticMinTotalAreaMm2} mm² · Table 54.2 ref: ${formatCableSizeBd(ecc.table54_2SizePerRunMm2, input.construction)}/run)`
+                : `IEC Table 54.2: ${ecc.totalArrangementDisplay} (fault current not entered; enter If & t for adiabatic S = I√t/k)`
             }
           />
 
           <CheckLine
-            label={`Voltage Drop at ${voltageDrop.conductorOperatingTempC}°C Conductor Temp`}
+            label={`Voltage Drop (${voltageDrop.tempBasis === 'cold_20c' ? 'Cold 20°C' : `Hot ${voltageDrop.conductorOperatingTempC}°C`})`}
             pass={voltageDrop.pass}
-            detail={`R₂₀=${voltageDrop.r20OhmPerKm} → R(${voltageDrop.conductorOperatingTempC}°C)=${voltageDrop.rOperatingOhmPerKm} Ω/km, X=${voltageDrop.xOhmPerKm} Ω/km · ΔV=${voltageDrop.dropV} V (${voltageDrop.dropPercent}% vs ≤${voltageDrop.limitPercent}%)`}
+            detail={`${voltageDrop.tempBasisLabel} · R=${voltageDrop.rOperatingOhmPerKm} Ω/km, X=${voltageDrop.xOhmPerKm} Ω/km · ΔV=${voltageDrop.dropV} V (${voltageDrop.dropPercent}% vs ≤${voltageDrop.limitPercent}%)`}
           />
 
           <p className="text-[11px] text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg px-2.5 py-2">
             <strong>Safety Note:</strong> Cross-sectional area alone never proves cable safety. Ampacity must always be verified against actual installation method, ambient temperature, grouping, protective-device trip curve, and manufacturer (BRB/BBS/Paradise) datasheet.
           </p>
         </div>
+      </div>
+
+      {/* Substituted Formulas for Hand Verification */}
+      <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-4 space-y-2 text-xs">
+        <h4 className="font-bold text-[#0B1F3A] dark:text-white">
+          Step-by-Step Formulas with Substituted Values (Verify by Hand)
+        </h4>
+        <ul className="space-y-1.5 font-mono-num text-slate-700 dark:text-slate-300">
+          <li><strong>1. Load Current:</strong> {report.formulas.loadCurrent}</li>
+          <li><strong>2. Derated Ampacity:</strong> {report.formulas.derating}</li>
+          <li><strong>3. Protection Coordination:</strong> {report.formulas.coordination}</li>
+          <li><strong>4. Voltage Drop:</strong> {report.formulas.voltageDrop}</li>
+          <li><strong>5. ECC / PE Sizing:</strong> {report.formulas.ecc}</li>
+          <li><strong>6. Short-Circuit:</strong> {report.formulas.shortCircuit}</li>
+        </ul>
       </div>
 
       {/* Parallel Cable Verification Requirements (shown whenever runs >= 2) */}

@@ -16,6 +16,7 @@ import {
   calculatePfiAudit,
 } from '../utils/pfiEngine';
 import { CalculatorShell } from '../components/CalculatorShell';
+import { DecimalInput } from '../components/DecimalInput';
 import { PfiReportView } from '../components/PfiReportView';
 
 interface PfiPageProps {
@@ -200,18 +201,16 @@ export function PfiPage({
             <label htmlFor="pfi-pf1" className={labelCls}>
               Existing PF (PF₁)
             </label>
-            <input
+            <DecimalInput
               id="pfi-pf1"
-              type="number"
-              step="0.01"
-              min="0.2"
-              max="0.99"
-              value={form.existingPF || ''}
-              placeholder="e.g. 0.80"
-              onChange={(e) =>
+              value={form.existingPF}
+              min={0.1}
+              max={0.99}
+              placeholder="e.g. 0.75"
+              onChange={(val) =>
                 setForm((prev) => ({
                   ...prev,
-                  existingPF: parseFloat(e.target.value) || 0,
+                  existingPF: val,
                   manualStepOverrides: null,
                 }))
               }
@@ -223,18 +222,16 @@ export function PfiPage({
             <label htmlFor="pfi-pf2" className={labelCls}>
               Target PF (PF₂)
             </label>
-            <input
+            <DecimalInput
               id="pfi-pf2"
-              type="number"
-              step="0.01"
-              min="0.80"
-              max="1.0"
-              value={form.targetPF || ''}
+              value={form.targetPF}
+              min={0.5}
+              max={1.0}
               placeholder="e.g. 0.95"
-              onChange={(e) =>
+              onChange={(val) =>
                 setForm((prev) => ({
                   ...prev,
-                  targetPF: parseFloat(e.target.value) || 0,
+                  targetPF: val,
                   manualStepOverrides: null,
                 }))
               }

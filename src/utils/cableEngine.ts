@@ -71,7 +71,13 @@ export function formatCableSizeBd(
   return `${sizeMm2} ${tag} (${sizeMm2} mm²)`;
 }
 
+export type CableCheckMode = 'auto' | 'manual_check';
+export type VoltageDropTempBasis = 'cold_20c' | 'operating_hot';
+
 export interface CableDesignInput {
+  checkMode?: CableCheckMode;
+  manualCheckSizeMm2?: number;
+  vdTempBasis?: VoltageDropTempBasis;
   inputMode: 'W' | 'kW' | 'A';
   loadValue: number;
   phase: PhaseType;
@@ -89,16 +95,19 @@ export interface CableDesignInput {
   maxVDropPercent: number;
   dutyType: CableDutyType;
   circuitPurpose: CableCircuitPurpose;
-  // Protection & Short-Circuit inputs (0 or null = unverified -> DATA REQUIRED!)
+  // Protection & Short-Circuit inputs (null = optional; uses IEC 60364-5-54 Table 54.2 for ECC)
   prospectiveFaultKA: number | null;
-  earthFaultKA: number | null; // if null, defaults to prospectiveFaultKA when provided
-  disconnectionTimeS: number; // e.g. 0.4s final circuit, 0.2s MCCB/ACB instantaneous/short-time, or 1.0s
+  earthFaultKA: number | null;
+  disconnectionTimeS: number; // e.g. 0.4s final circuit, 0.2s MCCB/ACB, or 1.0s
   eccMaterial: ConductorType;
   eccMechanicallyProtected: boolean;
   siteDataConfirmed: boolean; // True only when site fault level & datasheet have been confirmed by engineer
 }
 
 export const DEFAULT_CABLE_INPUT: CableDesignInput = {
+  checkMode: 'auto',
+  manualCheckSizeMm2: 2.5,
+  vdTempBasis: 'operating_hot',
   inputMode: 'kW',
   loadValue: 200,
   phase: '3-phase',
@@ -116,12 +125,12 @@ export const DEFAULT_CABLE_INPUT: CableDesignInput = {
   maxVDropPercent: 5.0,
   dutyType: 'continuous',
   circuitPurpose: 'general',
-  prospectiveFaultKA: 15,
-  earthFaultKA: 15,
-  disconnectionTimeS: 0.2,
+  prospectiveFaultKA: null,
+  earthFaultKA: null,
+  disconnectionTimeS: 0.4,
   eccMaterial: 'Cu',
   eccMechanicallyProtected: true,
-  siteDataConfirmed: true,
+  siteDataConfirmed: false,
 };
 
 export interface CableAuditReport {
@@ -196,6 +205,8 @@ export interface CableAuditReport {
   voltageDrop: {
     oneWayLengthM: number;
     totalCircuitLengthM: number;
+    tempBasis: VoltageDropTempBasis;
+    tempBasisLabel: string;
     conductorOperatingTempC: number;
     r20OhmPerKm: number;
     rOperatingOhmPerKm: number;
@@ -218,6 +229,18 @@ export interface CableAuditReport {
     cableScPass: boolean | null;
     breakerScPass: boolean | null;
     coordinationNote: string;
+  };
+
+  // 8. Substituted formulas for hand verification
+  checkMode: CableCheckMode;
+  checkedSizeMm2: number | null;
+  formulas: {
+    loadCurrent: string;
+    derating: string;
+    coordination: string;
+    voltageDrop: string;
+    ecc: string;
+    shortCircuit: string;
   };
 
   // Summary strings for ResultCard & history
@@ -414,19 +437,20 @@ export function designCable(rawInput: CableDesignInput): CableAuditReport {
   });
 
   // ============================================================
-  // 3, 4 & 6. CABLE AMPACITY, PARALLEL RUNS, TEMP-CORRECTED VOLTAGE DROP & SC
+  // 3, 4 & 6. CABLE AMPACITY, PARALLEL RUNS, VOLTAGE DROP & SC
   // ============================================================
+  const checkMode: CableCheckMode = input.checkMode ?? 'auto';
+  const vdTempBasis: VoltageDropTempBasis = input.vdTempBasis ?? 'operating_hot';
   const maxConductorTempC = input.insulation === 'XLPE' ? 90 : 70;
   const installInfo = getInstallMethodFactor(input.installMethod);
-  // IEC 60364-5-52 temperature correction factor
+  // IEC 60364-5-52 temperature correction factor — never inflate above 1.0 when ambient >= refTempC
   const tempNumerator = Math.max(5, maxConductorTempC - input.ambientTempC);
   const tempDenominator = maxConductorTempC - installInfo.refTempC;
-  const tempDeratingKt = round3(Math.sqrt(tempNumerator / tempDenominator));
-  const installDeratingKinst = installInfo.factor;
-  // Single-core in air/tray has ~5% better heat dissipation than multi-core; multi-core = 0.94 relative to 1C tray
+  const rawKt = Math.sqrt(tempNumerator / tempDenominator);
+  const tempDeratingKt = round3(input.ambientTempC >= installInfo.refTempC ? Math.min(1.0, rawKt) : rawKt);
+  const installDeratingKinst = Math.min(1.0, installInfo.factor);
   const cableTypeDeratingKtype = input.cableType === 'single_core' ? 1.0 : 0.93;
-  // Single-phase (2 loaded conductors) vs Three-phase (3 loaded conductors): IEC 60364-5-52 gives ~1.10x for 2 loaded vs 3 loaded
-  const loadedConductorsFactor = input.phase === '1-phase' ? 1.1 : 1.0;
+  // IMPORTANT: Never multiply by >1.0 (removed broken 1.1x single-phase boost that caused Iz > It!)
   const groupingDeratingKg = Math.min(1.0, Math.max(0.35, input.groupingFactor));
 
   const cableKFactor = getCableKFactor(input.conductor, input.insulation);
@@ -435,45 +459,59 @@ export function designCable(rawInput: CableDesignInput): CableAuditReport {
       ? round2(((input.prospectiveFaultKA * 1000) * Math.sqrt(input.disconnectionTimeS)) / cableKFactor)
       : null;
 
-  // Minimum BNBC branch circuit size rules (only if purpose selected)
+  // Minimum branch circuit size rules (only when a specific purpose is chosen in auto mode)
   let minRuleSizeMm2 = 1.5;
   let minRuleNote: string | null = null;
-  if (input.circuitPurpose === 'socket_13a') {
-    minRuleSizeMm2 = 2.5;
-    minRuleNote = '13A general socket minimum 2.5 mm² Cu';
-  } else if (input.circuitPurpose === 'socket_15a') {
-    if (input.oneWayLengthM > 30) {
-      minRuleSizeMm2 = 6;
-      minRuleNote = '15A/20A socket circuit > 30 m minimum 6 mm² Cu';
-    } else {
-      minRuleSizeMm2 = 4;
-      minRuleNote = '15A/20A socket circuit minimum 4 mm² Cu';
+  if (checkMode === 'auto') {
+    if (input.circuitPurpose === 'socket_13a') {
+      minRuleSizeMm2 = 2.5;
+      minRuleNote = '13A general socket minimum 2.5 mm² Cu (Typical practice — verify from BNBC 2020 / official source)';
+    } else if (input.circuitPurpose === 'socket_15a') {
+      if (input.oneWayLengthM > 30) {
+        minRuleSizeMm2 = 6;
+        minRuleNote = '15A/20A socket circuit > 30 m minimum 6 mm² Cu (Typical practice — verify from BNBC 2020 / official source)';
+      } else {
+        minRuleSizeMm2 = 4;
+        minRuleNote = '15A/20A socket circuit minimum 4 mm² Cu (Typical practice — verify from BNBC 2020 / official source)';
+      }
     }
   }
 
-  // Conductor resistance at operating temperature (conservative IEC max operating temperature)
   const alpha20 = input.conductor === 'Cu' ? 0.00393 : 0.00403;
   const sinPhi = Math.sqrt(Math.max(0, 1 - input.pf * input.pf));
   const vDropFactor = input.phase === '3-phase' ? SQRT3 : 2;
   const totalCircuitLengthM =
     input.phase === '1-phase' ? round2(input.oneWayLengthM * 2) : round2(input.oneWayLengthM * SQRT3);
 
+  const vdEffectiveTempC = vdTempBasis === 'cold_20c' ? 20 : maxConductorTempC;
+  const vdTempBasisLabel =
+    vdTempBasis === 'cold_20c'
+      ? `Cold 20°C nominal resistivity (ρ = ${input.conductor === 'Cu' ? '0.0175' : '0.0282'} Ω·mm²/m)`
+      : `Operating Hot ${maxConductorTempC}°C (${input.insulation} max conductor temp, IEC 60228 R₂₀ corrected)`;
+
   const evaluateCandidate = (entry: CableTableEntry, runs: number) => {
-    const parallelGroupingFactorKp = getParallelGroupingFactor(runs, input.installMethod);
+    const parallelGroupingFactorKp = Math.min(1.0, getParallelGroupingFactor(runs, input.installMethod));
     const totalDeratingFactor = round3(
       tempDeratingKt *
         installDeratingKinst *
         cableTypeDeratingKtype *
         groupingDeratingKg *
-        parallelGroupingFactorKp *
-        loadedConductorsFactor
+        parallelGroupingFactorKp
     );
     const baseAmpacityPerRunA = getBaseAmpacity(entry, input.conductor, input.insulation);
     const deratedAmpacityPerRunA = round2(baseAmpacityPerRunA * totalDeratingFactor);
     const totalDeratedAmpacityA = round2(deratedAmpacityPerRunA * runs);
 
-    const r20 = input.conductor === 'Cu' ? entry.cuR20OhmPerKm : entry.alR20OhmPerKm;
-    const rOperating = round3(r20 * (1 + alpha20 * (maxConductorTempC - 20)));
+    const r20 =
+      vdTempBasis === 'cold_20c'
+        ? round3(((input.conductor === 'Cu' ? 0.0175 : 0.0282) / entry.sizeMm2) * 1000)
+        : input.conductor === 'Cu'
+        ? entry.cuR20OhmPerKm
+        : entry.alR20OhmPerKm;
+    const rOperating =
+      vdTempBasis === 'cold_20c'
+        ? r20
+        : round3(r20 * (1 + alpha20 * (maxConductorTempC - 20)));
     const x = entry.reactanceOhmPerKm;
 
     const currentPerRunA = round2(loadCurrentA / runs);
@@ -511,9 +549,20 @@ export function designCable(rawInput: CableDesignInput): CableAuditReport {
   let upsizedForVDrop = false;
   let upsizedForShortCircuit = false;
   let minRuleApplied: string | null = null;
+  let checkedSizeMm2: number | null = null;
 
-  if (input.parallelRuns > 0) {
-    // User explicitly fixed the number of parallel runs
+  if (checkMode === 'manual_check') {
+    const targetSize = input.manualCheckSizeMm2 ?? 2.5;
+    const matchedEntry =
+      IEC_CABLE_REFERENCE_TABLE.find((c) => c.sizeMm2 === targetSize) ??
+      IEC_CABLE_REFERENCE_TABLE.reduce((prev, curr) =>
+        Math.abs(curr.sizeMm2 - targetSize) < Math.abs(prev.sizeMm2 - targetSize) ? curr : prev
+      );
+    const runs = Math.max(1, input.parallelRuns || 1);
+    chosen = evaluateCandidate(matchedEntry, runs);
+    checkedSizeMm2 = matchedEntry.sizeMm2;
+  } else if (input.parallelRuns > 0) {
+    // User explicitly fixed the number of parallel runs — test EVERY standard size in order (never skip 4 mm²!)
     const runs = input.parallelRuns;
     let firstAmpacityMatch: ReturnType<typeof evaluateCandidate> | null = null;
     let bestFullMatch: ReturnType<typeof evaluateCandidate> | null = null;
@@ -536,14 +585,13 @@ export function designCable(rawInput: CableDesignInput): CableAuditReport {
       if (!firstAmpacityMatch.scPass) upsizedForShortCircuit = true;
     }
   } else {
-    // Auto-select practical parallel runs (1..8)
+    // Auto-select practical parallel runs (1..8) — tries EVERY standard size in strict ascending order (1.5, 2.5, 4, 6, 10...)
     let firstAmpacityMatch: ReturnType<typeof evaluateCandidate> | null = null;
     let foundFull = false;
 
     for (let runs = 1; runs <= 8 && !foundFull; runs++) {
       for (const entry of IEC_CABLE_REFERENCE_TABLE) {
         if (runs === 1 && entry.sizeMm2 < minRuleSizeMm2) continue;
-        // For parallel cables, avoid tiny parallel conductors (< 70 mm²) unless unavoidable
         if (runs > 1 && entry.sizeMm2 < 70) continue;
         const cand = evaluateCandidate(entry, runs);
         if (cand.ampacityPass && !firstAmpacityMatch) {
@@ -575,26 +623,25 @@ export function designCable(rawInput: CableDesignInput): CableAuditReport {
   }
 
   // ============================================================
-  // 5. ECC / PE EARTH CONDUCTOR (IEC 60364-5-54 Table 54.2 + Adiabatic)
+  // 5. ECC / PE EARTH CONDUCTOR (IEC 60364-5-54 Table 54.2 + Optional Adiabatic)
   // ============================================================
   const eccKFactor = getEccKFactor(input.eccMaterial, input.insulation);
   const phaseKForRatio = getCableKFactor(input.conductor, input.insulation);
   const materialRatio = phaseKForRatio / eccKFactor;
 
-  // IEC 60364-5-54 Table 54.2 per run (adjusted if PE material differs from phase)
+  // IEC 60364-5-54 Table 54.2: S <= 16 -> S; 16 < S <= 35 -> 16; S > 35 -> S/2
   const rawTable54PerRun =
     chosen.entry.sizeMm2 <= 16
       ? chosen.entry.sizeMm2 * materialRatio
       : chosen.entry.sizeMm2 <= 35
       ? 16 * materialRatio
       : (chosen.entry.sizeMm2 / 2) * materialRatio;
-  const mechMinEccMm2 = input.eccMechanicallyProtected ? 2.5 : 4.0;
   const table54_2SizePerRunMm2 = nextStandardRating(
     Math.max(1.5, rawTable54PerRun),
     STANDARD_CABLE_SIZES_MM2
   );
 
-  // Adiabatic calculation S = I_f * sqrt(t) / k
+  // Adiabatic calculation S = I_f * sqrt(t) / k ONLY when user provides fault current
   const effectiveEarthFaultKA =
     input.earthFaultKA !== null && input.earthFaultKA > 0
       ? input.earthFaultKA
@@ -610,20 +657,26 @@ export function designCable(rawInput: CableDesignInput): CableAuditReport {
   const eccRuns = chosen.runs;
   let selectedEccPerRunMm2: number;
   let sizingMethodNote: string;
+  let eccFormulaStr: string;
 
-  if (adiabaticMinTotalAreaMm2 !== null) {
-    // Use IEC 60364-5-54 adiabatic equation (NEVER blindly force 150 mm² when adiabatic proves smaller verified PE!)
-    // Also ensure mechanical minimum per run and sensible floor >= 1.5 mm²
+  if (adiabaticMinTotalAreaMm2 !== null && effectiveEarthFaultKA !== null) {
     const perRunAdiabaticReq = Math.max(
-      chosen.entry.sizeMm2 <= 16 ? Math.min(chosen.entry.sizeMm2, mechMinEccMm2) : mechMinEccMm2,
+      1.5,
       adiabaticMinTotalAreaMm2 / eccRuns
     );
     selectedEccPerRunMm2 = nextStandardRating(perRunAdiabaticReq, STANDARD_CABLE_SIZES_MM2);
-    sizingMethodNote = `Sized by IEC 60364-5-54 adiabatic equation S = I√t/k = (${effectiveEarthFaultKA} kA × √${input.disconnectionTimeS}s) / ${eccKFactor} = ${adiabaticMinTotalAreaMm2} mm² total (${round2(adiabaticMinTotalAreaMm2 / eccRuns)} mm²/run across ${eccRuns} run${eccRuns > 1 ? 's' : ''}). Simplified Table 54.2 reference = ${formatCableSizeBd(table54_2SizePerRunMm2, input.construction)}/run.`;
+    eccFormulaStr = `Adiabatic (IEC 60364-5-54): S_PE = (I_f × √t) / k = (${effectiveEarthFaultKA * 1000} A × √${input.disconnectionTimeS} s) / ${eccKFactor} = ${adiabaticMinTotalAreaMm2} mm² total (${round2(adiabaticMinTotalAreaMm2 / eccRuns)} mm²/run) → Selected ${selectedEccPerRunMm2} mm²/run`;
+    sizingMethodNote = `Sized by IEC 60364-5-54 adiabatic equation using fault current I_f = ${effectiveEarthFaultKA} kA, disconnection time t = ${input.disconnectionTimeS} s, k = ${eccKFactor} → ${adiabaticMinTotalAreaMm2} mm² total (${round2(adiabaticMinTotalAreaMm2 / eccRuns)} mm²/run across ${eccRuns} run${eccRuns > 1 ? 's' : ''}). IEC Table 54.2 reference = ${formatCableSizeBd(table54_2SizePerRunMm2, input.construction)}/run.`;
   } else {
-    // Missing earth-fault current -> fall back to Table 54.2 as PRELIMINARY reference only
     selectedEccPerRunMm2 = table54_2SizePerRunMm2;
-    sizingMethodNote = `Earth-fault current (kA) not provided — showing preliminary IEC 60364-5-54 Table 54.2 reference (${formatCableSizeBd(table54_2SizePerRunMm2, input.construction)}/run). Enter earth-fault current & clearing time to verify adiabatic S = I√t/k.`;
+    const ruleLabel =
+      chosen.entry.sizeMm2 <= 16
+        ? `S ≤ 16 mm² → ECC = S = ${chosen.entry.sizeMm2} mm²`
+        : chosen.entry.sizeMm2 <= 35
+        ? `16 < S ≤ 35 mm² → ECC = 16 mm²`
+        : `S > 35 mm² → ECC = S/2 = ${chosen.entry.sizeMm2 / 2} mm²`;
+    eccFormulaStr = `IEC 60364-5-54 Table 54.2 (${ruleLabel}${materialRatio !== 1 ? ` × k_ph/k_pe (${round2(materialRatio)})` : ''}) → ${table54_2SizePerRunMm2} mm²/run (Fault current not entered; enter I_f & t for adiabatic check)`;
+    sizingMethodNote = `Sized by IEC 60364-5-54 Table 54.2 (${ruleLabel}) → ${formatCableSizeBd(table54_2SizePerRunMm2, input.construction)}/run. Enter earth-fault current (kA) and disconnection time (s) to run adiabatic verification S = I√t/k.`;
   }
 
   const totalEccAreaMm2 = round2(selectedEccPerRunMm2 * eccRuns);
@@ -752,6 +805,21 @@ export function designCable(rawInput: CableDesignInput): CableAuditReport {
       ? `যাচাইকৃত ডিজাইন: ${chosen.runs} রান × ${sizeDisplayPerRun} ${input.conductor} ${input.insulation} ক্যাবল এবং ${totalEccArrangementDisplay} ব্যবহার করুন। ব্রেকার: ${breakerSel.frameRatingA}A ফ্রেম ${breakerSel.deviceFamily} (ট্রিপ সেটিং Ir = ${breakerSel.tripSettingIrA}A)। চূড়ান্ত কাজে BRB / BBS / Paradise ক্যাবলের ডেটাশিট যাচাই করুন।`
       : `স্ট্যাটাস: ${verificationStatus}। ${singlePhaseOverloadWarning ? 'সিঙ্গেল ফেজে এত বড় লোড ব্যবহারযোগ্য নয় — ৩-ফেজ ৪০০V/৪১৫V বিবেচনা করুন।' : 'সঠিক ফল্ট কারেন্ট, ভোল্টেজ ড্রপ ও ক্যাবলের ডেটাশিট যাচাই করে ডিজাইন চূড়ান্ত করুন।'}`;
 
+  const formulas = {
+    loadCurrent:
+      input.inputMode === 'A'
+        ? `I_B = ${loadCurrentA} A (entered directly) → P = ${input.phase === '3-phase' ? '√3 × ' : ''}${input.voltageV} × ${loadCurrentA} × ${input.pf} / 1000 = ${loadPowerKW} kW`
+        : `I_B = ${round2(loadPowerKW * 1000)} / (${input.phase === '3-phase' ? '√3 × ' : ''}${input.voltageV} × ${input.pf}) = ${loadCurrentA} A`,
+    derating: `I_z = I_t × K_t × K_inst × K_type × K_g × K_p × runs = ${chosen.baseAmpacityPerRunA} × ${tempDeratingKt} × ${installDeratingKinst} × ${cableTypeDeratingKtype} × ${groupingDeratingKg} × ${chosen.parallelGroupingFactorKp}${chosen.runs > 1 ? ` × ${chosen.runs}` : ''} = ${chosen.totalDeratedAmpacityA} A (Product = ${chosen.totalDeratingFactor})`,
+    coordination: `I_B (${loadCurrentA} A) ≤ I_n/I_r (${breakerSel.tripSettingIrA} A) ≤ I_z (${chosen.totalDeratedAmpacityA} A) → ${overloadCoordinationPass ? 'PASS' : 'FAIL'}`,
+    voltageDrop: `ΔV = ${input.phase === '3-phase' ? '√3' : '2'} × ${chosen.currentPerRunA} × ${input.oneWayLengthM} × (${chosen.rOperating}×${input.pf} + ${chosen.x}×${round3(sinPhi)}) / 1000 = ${chosen.dropV} V (${chosen.dropPercent}% vs ≤${input.maxVDropPercent}% → ${chosen.vDropPass ? 'PASS' : 'FAIL'}) [${vdTempBasisLabel}]`,
+    ecc: eccFormulaStr,
+    shortCircuit:
+      minPhaseAreaScMm2 !== null && input.prospectiveFaultKA !== null
+        ? `S_min = (I_k × √t) / k = (${input.prospectiveFaultKA * 1000} × √${input.disconnectionTimeS}) / ${cableKFactor} = ${minPhaseAreaScMm2} mm² vs Installed ${chosen.totalAreaMm2} mm² → ${cableScPass ? 'PASS' : 'FAIL'}`
+        : `Optional: enter fault current I_k (kA) and t (s) to verify adiabatic S_min = I_k√t / ${cableKFactor}`,
+  };
+
   return {
     input,
     verificationStatus,
@@ -807,7 +875,9 @@ export function designCable(rawInput: CableDesignInput): CableAuditReport {
     voltageDrop: {
       oneWayLengthM: input.oneWayLengthM,
       totalCircuitLengthM,
-      conductorOperatingTempC: maxConductorTempC,
+      tempBasis: vdTempBasis,
+      tempBasisLabel: vdTempBasisLabel,
+      conductorOperatingTempC: vdEffectiveTempC,
       r20OhmPerKm: chosen.r20,
       rOperatingOhmPerKm: chosen.rOperating,
       xOhmPerKm: chosen.x,
@@ -828,6 +898,9 @@ export function designCable(rawInput: CableDesignInput): CableAuditReport {
       breakerScPass,
       coordinationNote,
     },
+    checkMode,
+    checkedSizeMm2,
+    formulas,
     recommendationEn,
     recommendationBn,
   };

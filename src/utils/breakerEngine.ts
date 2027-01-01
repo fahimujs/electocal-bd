@@ -745,6 +745,14 @@ export interface CableCoordinationResult {
   totalAreaMm2: number;
   baseAmpacityPerRunA: number;
   totalDeratingFactor: number;
+  deratingBreakdown: {
+    kT: number;
+    kInstall: number;
+    kType: number;
+    kG: number;
+    kP: number;
+    formula: string;
+  };
   deratedAmpacityPerRunA: number;
   totalDeratedAmpacityA: number; // Iz
   vDropV: number;
@@ -778,9 +786,12 @@ export function evaluateCableCoordination(params: {
 
   const maxTempC = config.insulation === 'XLPE' ? 90 : 70;
   const install = getInstallFactor(config.installMethod);
-  const kT = round3(Math.sqrt(Math.max(5, maxTempC - config.ambientTempC) / (maxTempC - install.refTempC)));
+  // Derating factors must reduce (or at most preserve, <= 1.0) capacity for hotter/grouped conditions
+  const kT = Math.min(
+    1.0,
+    round3(Math.sqrt(Math.max(5, maxTempC - config.ambientTempC) / (maxTempC - install.refTempC)))
+  );
   const kType = config.cableType === 'single_core' ? 1.0 : 0.93;
-  const kLoaded = phase === '1-phase' ? 1.1 : 1.0;
   const kG = Math.min(1.0, Math.max(0.35, config.groupingFactor || 1));
 
   const cableK = config.conductor === 'Cu' ? (config.insulation === 'XLPE' ? 143 : 115) : config.insulation === 'XLPE' ? 94 : 76;
@@ -798,7 +809,7 @@ export function evaluateCableCoordination(params: {
       IEC_CABLE_REFERENCE_TABLE.find((c) => c.sizeMm2 === sizeMm2) ??
       IEC_CABLE_REFERENCE_TABLE[IEC_CABLE_REFERENCE_TABLE.length - 1];
     const kP = getParallelKp(runs, config.installMethod);
-    const totalDerating = round3(kT * install.factor * kType * kG * kP * kLoaded);
+    const totalDerating = Math.min(1.0, round3(kT * install.factor * kType * kG * kP));
     const baseA =
       config.conductor === 'Cu'
         ? config.insulation === 'XLPE'
@@ -897,6 +908,12 @@ export function evaluateCableCoordination(params: {
     recommendedAlternativeDisplay = `${autoMatch.runs} run${autoMatch.runs > 1 ? 's' : ''}/phase × ${formatCableSizeBd(autoMatch.entry.sizeMm2, config.construction)} ${config.conductor} ${config.insulation} (ΔV = ${autoMatch.vDropPercent}%)`;
   }
 
+  const chosenKp = getParallelKp(chosen.runs, config.installMethod);
+  const deratingFormula =
+    chosen.runs > 1
+      ? `Iz = It × Kt × Ki × Ktype × Kg × Kp × runs = ${chosen.baseA} × ${kT} × ${install.factor} × ${kType} × ${kG} × ${chosenKp} × ${chosen.runs} = ${chosen.totalIz} A`
+      : `Iz = It × Kt × Ki × Ktype × Kg = ${chosen.baseA} × ${kT} × ${install.factor} × ${kType} × ${kG} = ${chosen.totalIz} A`;
+
   return {
     mode: config.mode,
     dataComplete,
@@ -907,6 +924,14 @@ export function evaluateCableCoordination(params: {
     totalAreaMm2: chosen.totalAreaMm2,
     baseAmpacityPerRunA: chosen.baseA,
     totalDeratingFactor: chosen.totalDerating,
+    deratingBreakdown: {
+      kT,
+      kInstall: install.factor,
+      kType,
+      kG,
+      kP: chosenKp,
+      formula: deratingFormula,
+    },
     deratedAmpacityPerRunA: chosen.deratedPerRun,
     totalDeratedAmpacityA: chosen.totalIz,
     vDropV: chosen.vDropV,

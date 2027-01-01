@@ -106,6 +106,9 @@ export function EnergyBillPage({
       serviceChargeBdt: preset.serviceChargeBdt,
       vatPercent: preset.vatPercent,
       vatBaseMode: preset.vatBaseMode,
+      lifelineEnabled: preset.lifelineEnabled,
+      lifelineMaxUnits: preset.lifelineMaxUnits,
+      lifelineRateBdt: preset.lifelineRateBdt,
       slabs: preset.slabs.map((s) => ({ ...s })),
       tariffMetadata: { ...preset.metadata, isDemoTariff: false },
     }));
@@ -269,6 +272,9 @@ export function EnergyBillPage({
       serviceChargeBdt: form.serviceChargeBdt,
       vatPercent: form.vatPercent,
       vatBaseMode: form.vatBaseMode,
+      lifelineEnabled: form.lifelineEnabled ?? false,
+      lifelineMaxUnits: form.lifelineMaxUnits ?? 50,
+      lifelineRateBdt: form.lifelineRateBdt ?? 4.63,
       metadata: {
         ...form.tariffMetadata,
         isDemoTariff: false,
@@ -303,6 +309,9 @@ export function EnergyBillPage({
       serviceChargeBdt: found.serviceChargeBdt,
       vatPercent: found.vatPercent,
       vatBaseMode: found.vatBaseMode,
+      lifelineEnabled: found.lifelineEnabled ?? (found.category === 'Residential'),
+      lifelineMaxUnits: found.lifelineMaxUnits ?? 50,
+      lifelineRateBdt: found.lifelineRateBdt ?? 4.63,
       slabs: found.slabs.map((s) => ({ ...s })),
       tariffMetadata: { ...found.metadata },
     }));
@@ -566,26 +575,45 @@ export function EnergyBillPage({
 
           <div>
             <label
-              htmlFor="bill-period-days"
+              htmlFor="bill-meter-rent-main"
               className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
             >
-              Billing Period (Days)
+              Meter Rent (৳/mo · Default 0)
             </label>
             <input
-              id="bill-period-days"
+              id="bill-meter-rent-main"
               type="number"
-              min="1"
-              max="366"
-              value={form.billingPeriodDays}
+              min="0"
+              step="1"
+              value={form.meterRentBdt}
               onChange={(e) =>
                 setForm((prev) => ({
                   ...prev,
-                  billingPeriodDays: Math.max(1, parseInt(e.target.value, 10) || 30),
+                  meterRentBdt: Math.max(0, parseFloat(e.target.value) || 0),
                 }))
               }
               className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono-num text-slate-900 dark:text-slate-100"
             />
           </div>
+        </div>
+
+        {/* Active Tariff Basis Disclosure Strip */}
+        <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+          <span>
+            <strong className="text-[#0B1F3A] dark:text-amber-300">Active Tariff:</strong>{' '}
+            {form.tariffMetadata.sourceReference} · Effective:{' '}
+            <strong>{form.tariffMetadata.effectiveDate}</strong>
+            {form.category === 'Residential' && form.lifelineEnabled !== false
+              ? ` · Lifeline: ≤ ${form.lifelineMaxUnits ?? 50}u @ ৳${(form.lifelineRateBdt ?? 4.63).toFixed(2)}/u`
+              : ''}
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowAdvancedSettings((prev) => !prev)}
+            className="font-bold text-amber-700 dark:text-amber-400 hover:underline cursor-pointer"
+          >
+            {showAdvancedSettings ? 'Hide Slabs' : 'Edit Slabs & Lifeline'}
+          </button>
         </div>
 
         {/* Compact Prepaid Inputs Strip (Only when Prepaid is active) */}
@@ -1150,8 +1178,67 @@ export function EnergyBillPage({
                 )}
               </div>
 
-              {/* 2. Editable Progressive Tariff Slabs */}
-              <div className="space-y-2.5 pt-3 border-t border-slate-200 dark:border-slate-700">
+              {/* 2. Editable Residential Lifeline & Progressive Tariff Slabs */}
+              <div className="space-y-3 pt-3 border-t border-slate-200 dark:border-slate-700">
+                {form.category === 'Residential' && (
+                  <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                    <label className="inline-flex items-center gap-2 text-xs font-bold text-emerald-900 dark:text-emerald-200 cursor-pointer pb-1.5">
+                      <input
+                        type="checkbox"
+                        checked={form.lifelineEnabled ?? true}
+                        onChange={(e) =>
+                          setForm((prev) => ({ ...prev, lifelineEnabled: e.target.checked }))
+                        }
+                        className="w-4 h-4 accent-emerald-700"
+                      />
+                      <span>Enable Lifeline Rate (Applies ONLY if Total Units ≤ Max)</span>
+                    </label>
+                    <div>
+                      <label
+                        htmlFor="adv-lifeline-max"
+                        className="block text-[10px] font-semibold text-slate-600 dark:text-slate-300 mb-0.5"
+                      >
+                        Lifeline Max Units (kWh)
+                      </label>
+                      <input
+                        id="adv-lifeline-max"
+                        type="number"
+                        min="0"
+                        value={form.lifelineMaxUnits ?? 50}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            lifelineMaxUnits: Math.max(0, parseFloat(e.target.value) || 0),
+                          }))
+                        }
+                        className="w-full h-8 px-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono-num"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="adv-lifeline-rate"
+                        className="block text-[10px] font-semibold text-slate-600 dark:text-slate-300 mb-0.5"
+                      >
+                        Lifeline Rate (৳/kWh)
+                      </label>
+                      <input
+                        id="adv-lifeline-rate"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={form.lifelineRateBdt ?? 4.63}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            lifelineRateBdt: Math.max(0, parseFloat(e.target.value) || 0),
+                          }))
+                        }
+                        className="w-full h-8 px-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono-num"
+                      />
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-bold text-[#0B1F3A] dark:text-white">
                     Editable Progressive Tariff Slabs ({form.utility} · {form.category})
@@ -1532,6 +1619,7 @@ export function EnergyBillPage({
         <div ref={resultRef}>
           <ElectricityBillResultView
             report={report}
+            billInput={form}
             comparisonInput={form.comparison}
             onUpdateComparison={(patch) =>
               setForm((prev) => ({

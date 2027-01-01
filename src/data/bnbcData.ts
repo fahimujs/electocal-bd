@@ -11,6 +11,7 @@ import {
 export const BANGLADESH_STANDARDS = {
   singlePhaseVoltage: 230,
   threePhaseVoltage: 400,
+  transformerSecondaryLL: 415,
   maxLowVoltageLL: 415,
   maxLowVoltageEarth: 240,
   htVoltageKV: 11,
@@ -317,7 +318,7 @@ export const STANDARD_PFI_KVAR = [
 ];
 
 export const STANDARD_GENERATOR_KVA = [
-  15, 20, 30, 45, 60, 80, 100, 125, 150, 200, 250, 300, 350, 400, 500, 625, 750, 800, 1000, 1250, 1500, 2000,
+  10, 15, 20, 25, 30, 40, 45, 50, 60, 63, 75, 80, 100, 125, 150, 160, 180, 200, 225, 250, 300, 315, 350, 400, 450, 500, 550, 625, 650, 750, 800, 1000, 1250, 1500, 2000,
 ];
 
 export interface LuxRoomPreset {
@@ -365,20 +366,20 @@ export const SOIL_RESISTIVITY_TABLE: SoilTypePreset[] = [
 ];
 
 export const EARTHING_TARGETS = [
-  { id: 'home', label: 'Building / Residential (BNBC)', bnLabel: 'আবাসিক / সাধারণ ভবন', targetOhm: 5.0, note: 'BNBC target: below 5 Ω for building installations.' },
-  { id: 'commercial', label: 'Commercial / High-Rise Panel', bnLabel: 'বাণিজ্যিক / বহুতল ভবন', targetOhm: 2.0, note: 'Recommended ≤ 2 Ω for main LT panels & lifts (verify project spec).' },
-  { id: 'substation', label: '11/0.4 kV Substation', bnLabel: 'সাবস্টেশন আর্থিং', targetOhm: 1.0, note: 'Substation neutral & body earthing target: 1 Ω or less.' },
-  { id: 'lps', label: 'Lightning Protection (LPS Pit)', bnLabel: 'বজ্রপাত সুরক্ষা আর্থিং', targetOhm: 10.0, note: 'Separate LPS earth termination pit target: below 10 Ω.' },
+  { id: 'home', label: 'Building / Residential', bnLabel: 'আবাসিক / সাধারণ ভবন', targetOhm: 5.0, note: 'Typical practice: below 5 Ω for building installations (verify from BNBC 2020 Part 8 Ch. 1 / official source).' },
+  { id: 'commercial', label: 'Commercial / High-Rise Panel', bnLabel: 'বাণিজ্যিক / বহুতল ভবন', targetOhm: 2.0, note: 'Typical practice: ≤ 2 Ω for main LT panels & lifts (verify project spec).' },
+  { id: 'substation', label: '11/0.4 kV Substation', bnLabel: 'সাবস্টেশন আর্থিং', targetOhm: 1.0, note: 'Typical utility practice: ≤ 1 Ω for substation neutral & body earthing (verify DESCO/DPDC/BREB spec).' },
+  { id: 'lps', label: 'Lightning Protection (LPS Pit)', bnLabel: 'বজ্রপাত সুরক্ষা আর্থিং', targetOhm: 10.0, note: 'Typical practice (IEC 62305-3): below 10 Ω for dedicated LPS earth pit.' },
 ];
 
-// User-Editable Bangladesh Residential Tariff Slabs (Verify latest BERC / DESCO / DPDC order)
+// BERC Residential LT-A Tariff Slabs effective June 2026 billing month (All rates user-editable)
 const DEFAULT_SLABS: TariffSlab[] = [
   { id: 's1', label: '0 – 75 Units', minUnit: 0, maxUnit: 75, rateBdt: 5.26 },
-  { id: 's2', label: '76 – 200 Units', minUnit: 75, maxUnit: 200, rateBdt: 7.20 },
-  { id: 's3', label: '201 – 300 Units', minUnit: 200, maxUnit: 300, rateBdt: 7.59 },
-  { id: 's4', label: '301 – 400 Units', minUnit: 300, maxUnit: 400, rateBdt: 8.02 },
-  { id: 's5', label: '401 – 600 Units', minUnit: 400, maxUnit: 600, rateBdt: 12.67 },
-  { id: 's6', label: 'Above 600 Units', minUnit: 600, maxUnit: null, rateBdt: 14.61 },
+  { id: 's2', label: '76 – 200 Units', minUnit: 75, maxUnit: 200, rateBdt: 8.50 },
+  { id: 's3', label: '201 – 300 Units', minUnit: 200, maxUnit: 300, rateBdt: 9.10 },
+  { id: 's4', label: '301 – 400 Units', minUnit: 300, maxUnit: 400, rateBdt: 9.62 },
+  { id: 's5', label: '401 – 600 Units', minUnit: 400, maxUnit: 600, rateBdt: 15.01 },
+  { id: 's6', label: 'Above 600 Units', minUnit: 600, maxUnit: null, rateBdt: 17.35 },
 ];
 
 export const BD_UTILITY_TARIFFS: Record<
@@ -403,12 +404,12 @@ export const BD_CABLE_COLOUR_CODES = [
 export const BNBC_WIRING_TESTING_RULES = [
   { topic: 'Socket Types & Height', rule: 'Switched, shuttered sockets: 13A 3-pin flat (general) & 15/20A 3-pin round (power). Typical mounting ~250mm above floor.' },
   { topic: 'Minimum Branch Cable (Cu)', rule: 'Lighting: min 1.5 sq.mm · General socket: min 2.5 sq.mm · 15A Power socket: min 4 sq.mm (6 sq.mm if length > 30m).' },
-  { topic: 'Earth Continuity Conductor (ECC)', rule: 'Not smaller than half (½) of phase conductor cross-section, and minimum 1.5 sq.mm Cu PVC for socket circuits.' },
-  { topic: 'Spare Capacity & Breaker Rule', rule: 'Branch circuits keep ≥20% spare capacity (1.25× default main sizing). Breaker = next size above 1.25× load; Cable ampacity ≥ Breaker rating.' },
+  { topic: 'Earth Continuity Conductor (ECC / PE)', rule: 'IEC 60364-5-54 Table 54.2: For phase S ≤ 16 mm² → PE = S; 16 < S ≤ 35 mm² → PE = 16 mm²; S > 35 mm² → PE ≥ S/2 (or adiabatic S_pe = I·√t / k when fault current & disconnection time are verified).' },
+  { topic: 'Spare Capacity & Breaker Coordination', rule: 'IEC 60364-4-43 coordination: Ib ≤ In ≤ Iz (load current ≤ breaker rating ≤ derated cable capacity). Keep ≥20% DB spare ways (editable safety factor).' },
   { topic: 'Distribution Board (DB)', rule: 'Dry, ventilated, accessible location (never in bathroom/hazardous area). Label every circuit, keep spare ways, and balance R-Y-B phases.' },
-  { topic: 'Lift / Escalator Feeder', rule: 'Dedicated separate feeder from main board with its own protection (PF 0.85, DF 0.70–0.80); standby power for at least one lift in high-rise.' },
-  { topic: 'Insulation Resistance Test (Megger)', rule: 'Circuits < 230V: test at 500V DC · Circuits 230V–400V: test at 1000V DC · Minimum acceptable resistance: ≥ 5 Mega Ohm (5 MΩ).' },
-  { topic: 'Commissioning & Approval', rule: 'Test Earth Continuity & Earth Resistance (Substation ≤1Ω, Building <5Ω, LPS <10Ω). Issue completion certificate per BNBC / Licensing Board.' },
+  { topic: 'Lift / Escalator Feeder', rule: 'Dedicated separate feeder from main board with its own protection (PF 0.85, typical DF 0.70–0.80); standby power for at least one lift in high-rise.' },
+  { topic: 'Insulation Resistance Test (Megger)', rule: 'Typical practice (IEC 60364-6 / verify BNBC 2020): Test LV circuits at 500V DC (≥ 1 MΩ min standard; ≥ 5 MΩ preferred for new installations).' },
+  { topic: 'Commissioning & Approval', rule: 'Test Earth Continuity & Earth Resistance (typical targets: Substation ≤1Ω, Building <5Ω, LPS <10Ω). Issue completion certificate per local Licensing Board / BNBC 2020.' },
 ];
 
 export interface FormulaReferenceItem {
@@ -443,7 +444,7 @@ export const FORMULA_LIBRARY: FormulaReferenceItem[] = [
   {
     id: 'f3',
     category: 'Power & Current',
-    title: 'Vector Overall Power Factor of Mixed Loads (BNBC)',
+    title: 'Vector Overall Power Factor of Mixed Loads',
     bnTitle: 'মিশ্র লোডের সঠিক পাওয়ার ফ্যাক্টর (ভেক্টর যোগ)',
     formula: 'kVAR_i = kW_i × tan(cos⁻¹ PF_i)\nOverall PF = Total kW / √(Total kW² + Total kVAR²)',
     variables: 'Never take a simple average of PFs! Always sum Total kW and Total kVAR.',
@@ -452,11 +453,11 @@ export const FORMULA_LIBRARY: FormulaReferenceItem[] = [
   {
     id: 'f4',
     category: 'Load & Safety Order',
-    title: 'BNBC Load Sizing Sequence (DF First, Safety After)',
+    title: 'Load Sizing Sequence (DF First, Coordination Ib ≤ In ≤ Iz)',
     bnTitle: 'লোড সাইজিংয়ের সঠিক ক্রম (DF আগে, সেফটি পরে)',
-    formula: '1) MD (kW) = Σ(Category CL × Category DF)\n2) Design Load = MD × Safety Factor (1.25)\n3) Breaker ≥ Design I  |  Cable Ampacity ≥ Breaker',
-    variables: 'Apply Demand Factor per category first, then Safety/Spare Factor (1.20 / 1.25 / 1.30).',
-    example: 'MD = 40 kW → Design Load (×1.25) = 50 kW → Size Breaker & Cable from 50 kW',
+    formula: '1) MD (kW) = Σ(Category CL × Category DF)\n2) Design Load = MD × Safety Factor (editable)\n3) IEC 60364-4-43: Ib ≤ In ≤ Iz (Iz = It × Kt × Kg × Ki)',
+    variables: 'Apply Demand Factor per category first, then editable Safety/Spare Factor. All derating factors reduce cable ampacity (≤ 1.0).',
+    example: 'It = 54A, Kt = 0.957 → Iz = 54 × 0.957 = 51.68 A (must be < 54A)',
   },
   {
     id: 'f5',
@@ -487,21 +488,21 @@ export const FORMULA_LIBRARY: FormulaReferenceItem[] = [
   },
   {
     id: 'f8',
-    category: 'Illumination (BNBC)',
+    category: 'Illumination (CIE / EN 12464-1)',
     title: 'Lumen Method for Room Lighting',
     bnTitle: 'রুমের লাইট সংখ্যা নির্ণয় (লুমেন পদ্ধতি)',
     formula: 'N = (Required Lux × Room Area in m²) / (Lumen per Light × UF × MF)',
-    variables: 'Default UF = 0.5–0.7, MF = 0.8 (editable).',
-    example: '20 m² Office (400 Lux), 2000 lm LED, UF=0.65, MF=0.8 → N = 8000/1040 = 8 fittings',
+    variables: 'Default UF = 0.5–0.7, MF = 0.8 (editable). Verify Lux target from BNBC 2020 / CIE.',
+    example: '4×3m (12 m²), 300 Lux, 3600 lm, UF=0.6, MF=0.8 → 7500 lm → N = 2.08 → 3 fixtures (432 lx)',
   },
   {
     id: 'f9',
-    category: 'Earthing & Testing',
-    title: 'Single Driven Rod Resistance & ECC Rule',
+    category: 'Earthing & Protective Conductor',
+    title: 'Single Driven Rod Resistance & IEC 60364-5-54 ECC Rule',
     bnTitle: 'আর্থিং রড রেজিস্ট্যান্স ও ECC সূত্র',
-    formula: 'R = (ρ / (2πL)) × [ln(4L / d) − 1]   |   ECC ≥ Phase Size / 2 (min 1.5 sq.mm)',
-    variables: 'Substation ≤ 1Ω, Building < 5Ω, LPS < 10Ω. Insulation test: ≥ 5 MΩ.',
-    example: '4 sq.mm phase wire → min 2.5 sq.mm ECC; 2.5 sq.mm phase → min 1.5 sq.mm ECC.',
+    formula: 'R = (ρ / (2πL)) × [ln(4L / d) − 1]   |   Table 54.2: S≤16→S, 16<S≤35→16, S>35→S/2',
+    variables: 'Typical targets: Substation ≤ 1Ω, Building < 5Ω, LPS < 10Ω. Adiabatic check: S_pe = I·√t / k.',
+    example: '4 mm² phase → 4 mm² PE; 25 mm² phase → 16 mm² PE; 70 mm² phase → 35 mm² PE.',
   },
   {
     id: 'f10',

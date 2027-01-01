@@ -134,6 +134,14 @@ export default function App() {
 
   const handleSaveProject = (entry: SavedCalculation) => {
     setProjects(saveProject(entry));
+    setHistory(
+      pushHistory({
+        ...entry,
+        id: `hist_save_${Date.now()}`,
+        createdAt: new Date().toISOString(),
+        summary: `[Saved Project] ${entry.summary}`,
+      })
+    );
   };
 
   const handleDuplicateProject = (id: string) => {
@@ -141,8 +149,19 @@ export default function App() {
   };
 
   const handleDeleteProject = (id: string) => {
+    const target = projects.find((p) => p.id === id);
     setProjects(deleteProject(id));
     setDeletedProjects(getDeletedProjects());
+    if (target) {
+      setHistory(
+        pushHistory({
+          ...target,
+          id: `hist_del_${Date.now()}`,
+          createdAt: new Date().toISOString(),
+          summary: `[Deleted Project] ${target.summary}`,
+        })
+      );
+    }
   };
 
   const handleRestoreDeletedProject = (id: string) => {
@@ -175,6 +194,27 @@ export default function App() {
   const handleImportProjectsJson = (rawJson: string) => {
     const res = importProjectsFromJson(rawJson);
     setProjects(res.projects);
+    if (!res.error && res.importedCount > 0) {
+      setHistory(
+        pushHistory({
+          id: `hist_imp_${Date.now()}`,
+          name: `Imported ${res.importedCount} Project(s)`,
+          calculatorId: 'projects',
+          calculatorTitle: 'Project Backup Import',
+          createdAt: new Date().toISOString(),
+          summary: `[Imported JSON] Added ${res.importedCount} saved calculation(s)`,
+          primaryAnswer: `${res.importedCount} imported`,
+          inputs: { importedCount: res.importedCount },
+          resultSnapshot: {
+            formulaUsed: 'JSON Workspace Backup Import',
+            steps: [`Imported ${res.importedCount} saved calculation record(s) into My Projects.`],
+            metrics: [{ label: 'Imported Count', value: String(res.importedCount) }],
+            recommendationEn: 'Review imported projects under Saved Calculations.',
+            recommendationBn: 'ইমপোর্ট করা প্রজেক্টগুলো Saved Calculations ট্যাবে দেখুন।',
+          },
+        })
+      );
+    }
     return { importedCount: res.importedCount, error: res.error };
   };
 
@@ -255,6 +295,7 @@ export default function App() {
             onToggleFavourite={handleToggleFavourite}
             onSaveProject={handleSaveProject}
             onRecordHistory={handleRecordHistory}
+            onNavigate={handleNavigate}
           />
         );
       case 'cable':

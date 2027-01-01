@@ -358,17 +358,18 @@ export const CALCULATOR_STUDY_GUIDES: Partial<Record<PageId, StudyGuideContent>>
       '4. Add Meter Rent, Fixed/Service Charge, or compute Prepaid Recharge deductions.',
     ],
     practicalExampleEn:
-      '513 kWh under demo residential slabs bills 75@5.26 + 125@7.20 + 100@7.59 + 100@8.02 + 113@12.67 = ৳4,287.21 energy + ৳126 demand + ৳220.66 VAT = ৳4,633.87.',
+      '250 kWh (2 kW sanctioned, BERC June 2026 LT-A): 75@৳5.26 + 125@৳8.50 + 50@৳9.10 = ৳1,912.00 energy + ৳84.00 demand + ৳99.80 VAT (5%) = ৳2,095.80. If total monthly units ≤ 50, Lifeline applies to all units at ৳4.63/kWh.',
     practicalExampleBn:
-      '৫১৩ ইউনিট ডেমো রেটে ধাপে ধাপে ৪,২৮৭.২১ টাকা এনার্জি চার্জ + ১২৬ টাকা ডিমান্ড + ২২০.৬৬ টাকা ভ্যাট = মোট ৪,৬৩৩.৮৭ টাকা।',
+      '২৫০ ইউনিট (২ kW অনুমোদিত লোড, BERC জুন ২০২৬ LT-A): ৭৫×৫.২৬ + ১২৫×৮.৫০ + ৫০×৯.১০ = ১,৯১২.০০ টাকা এনার্জি + ৮৪.০০ টাকা ডিমান্ড + ৯৯.৮০ টাকা ভ্যাট = মোট ২,০৯৫.৮০ টাকা। মাসিক ইউনিট ≤ ৫০ হলে সব ইউনিটে লাইফলাইন ৪.৬৩ টাকা/ইউনিট।',
     commonMistakes: [
-      'Multiplying all 513 units by the highest slab rate (৳12.67) instead of progressive slab calculation.',
+      'Applying the highest slab rate (e.g., ৳15.01 or ৳17.35) to all units instead of progressive slab calculation.',
+      'Forgetting that Lifeline (৳4.63/unit) applies ONLY when total monthly units ≤ 50 (at 51 units, Lifeline turns OFF and 0–75 bills at ৳5.26).',
       'Assuming refrigerators run at 100% nameplate power for 24 hours instead of cycling 40–55%.',
     ],
     vivaQuestions: [
       {
-        q: 'Why does reducing 50 kWh from a 500 kWh home bill save much more than 10%?',
-        a: 'Because those 50 kWh are removed from the highest progressive slab (e.g., ৳12.67/kWh + 5% VAT) rather than the lower average unit rate.',
+        q: 'Why does reducing 50 kWh from a 700 kWh home bill save much more than 10%?',
+        a: 'Because those 50 kWh are removed from the top progressive slab (৳17.35/kWh + 5% VAT under BERC June 2026 LT-A) rather than the lower average unit rate.',
       },
     ],
   },

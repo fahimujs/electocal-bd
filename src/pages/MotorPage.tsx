@@ -125,7 +125,7 @@ export function MotorPage({
       overallStatus,
       checks,
       assumptions: [
-        `Supply nominal voltage ${voltage}V (${phase === '3-phase' ? '400V BNBC nominal / 415V option supported' : '230V 1-Phase'}) at 50 Hz.`,
+        `Supply nominal voltage ${voltage}V (${phase === '3-phase' ? '400V 3-Phase nominal / 415V transformer secondary supported' : '230V 1-Phase'}) at 50 Hz.`,
         'Locked-rotor DOL starting current assumed ≈ 6.5 × FLC; actual LRC depends on motor IEC design class.',
         'Breaker rating separates magnetic trip / frame selection from thermal overload relay protection.',
       ],

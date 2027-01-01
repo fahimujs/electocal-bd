@@ -23,6 +23,7 @@ import {
   RoomLoadItem,
 } from '../types/electrical';
 import { getEffectiveConnectedWatts } from '../utils/loadAuditEngine';
+import { DecimalInput } from './DecimalInput';
 
 interface LoadFloorRoomManagerProps {
   floors: FloorEntry[];
@@ -794,18 +795,15 @@ export function LoadFloorRoomManager({
                                             />
                                           </td>
                                           <td className="py-1.5 px-1.5 w-20">
-                                            <input
-                                              type="number"
+                                            <DecimalInput
                                               min={0.1}
                                               max={1}
-                                              step={0.01}
                                               value={item.pf}
-                                              onChange={(e) => {
-                                                const v = parseFloat(e.target.value);
+                                              onChange={(v) =>
                                                 onUpdateItem(room.id, item.id, {
-                                                  pf: isNaN(v) ? 0.85 : Math.min(1, Math.max(0.1, v)),
-                                                });
-                                              }}
+                                                  pf: Math.min(1, Math.max(0.1, v)),
+                                                })
+                                              }
                                               aria-label={`${item.name} power factor`}
                                               className="w-full h-8 px-2 rounded bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-right font-mono-num text-slate-900 dark:text-slate-100"
                                             />

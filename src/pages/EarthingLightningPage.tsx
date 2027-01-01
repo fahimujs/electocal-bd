@@ -59,9 +59,11 @@ export function EarthingLightningPage({
       {
         id: 'dwight_calc',
         label: "Theoretical Parallel Electrode Design (Dwight's Formula)",
-        status: res.achievedResistance <= target ? 'PRELIMINARY' : 'WARNING',
+        status: res.targetMet ? 'PRELIMINARY' : 'FAIL',
         layer: 'Preliminary Recommendation',
-        detail: `Estimated ${res.requiredRods} rods (${rodLength}m × ${rodDiameter}mm) yield ≈ ${res.achievedResistance} Ω assuming uniform soil ρ = ${soilRho} Ω·m.`,
+        detail: res.targetMet
+          ? `Estimated ${res.requiredRods} rods (${rodLength}m × ${rodDiameter}mm) yield ≈ ${res.achievedResistance} Ω ≤ target ${target} Ω assuming uniform soil ρ = ${soilRho} Ω·m.`
+          : `TARGET NOT MET — REDESIGN REQUIRED: Even ${res.requiredRods} parallel rods yield ${res.achievedResistance} Ω (> target ${target} Ω) in ${soilRho} Ω·m soil. Do NOT construct ${res.requiredRods} shallow rods.`,
       },
       {
         id: 'spacing_check',
@@ -102,8 +104,8 @@ export function EarthingLightningPage({
           : 'Measured earth resistance exceeds design target — corrective earthing expansion required.',
       ],
       references: [
-        'BNBC 2020 Part 8 Chapter 1 — Earthing & Grounding Targets (Substation ≤1Ω, Building <5Ω, LPS <10Ω)',
-        'IEEE Std 80 / BS 7430 — Code of Practice for Protective Earthing',
+        'Typical practice — verify project earthing targets from BNBC 2020 Part 8 Ch. 1 / utility specification',
+        'IEEE Std 80 / BS 7430 — Code of Practice for Protective Earthing (Dwight’s Formula)',
       ],
     };
   };
@@ -151,6 +153,7 @@ export function EarthingLightningPage({
 
     if (isNaN(rho) || rho <= 0 || isNaN(target) || target <= 0 || isNaN(len) || len <= 0 || isNaN(dia) || dia <= 0) {
       setErrorMsg('Enter valid soil resistivity, target resistance, and rod dimensions.');
+      setEarthResult(null);
       return;
     }
     setErrorMsg(null);
@@ -196,6 +199,7 @@ export function EarthingLightningPage({
 
     if (isNaN(L) || L <= 0 || isNaN(W) || W <= 0 || isNaN(H) || H <= 0) {
       setErrorMsg('Enter valid building length (L), width (W), and height (H) in meters.');
+      setLpsResult(null);
       return;
     }
     setErrorMsg(null);
@@ -212,7 +216,7 @@ export function EarthingLightningPage({
       id: `hist_${Date.now()}`,
       name: `Lightning LPS (${res.lpsClass})`,
       calculatorId: 'earthing',
-      calculatorTitle: 'Lightning Protection (BNBC)',
+      calculatorTitle: 'Lightning Protection (IEC 62305)',
       createdAt: new Date().toISOString(),
       summary: `${L}×${W}×${H}m · Risk: ${res.riskLevel} · ${res.downConductors} Down Conductors`,
       primaryAnswer: `${res.lpsClass} (${res.riskLevel} Risk)`,
@@ -236,8 +240,8 @@ export function EarthingLightningPage({
     <CalculatorShell
       pageId="earthing"
       iconName="CloudLightning"
-      title="Earthing & Lightning Protection (BNBC 2020)"
-      description="Calculate earthing pit counts from soil resistivity and target ohms, plus building lightning risk assessment & LPS class."
+      title="Earthing & Lightning Protection"
+      description="Calculate earthing pit counts from soil resistivity and editable target ohms (Dwight’s formula), plus preliminary IEC 62305 lightning risk assessment."
       isFavourite={isFavourite}
       onToggleFavourite={onToggleFavourite}
       errorMsg={errorMsg}
@@ -328,7 +332,7 @@ export function EarthingLightningPage({
                   htmlFor="earth-app"
                   className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
                 >
-                  Application Target (BNBC)
+                  Application Target (Typical Practice — Editable)
                 </label>
                 <select
                   id="earth-app"
@@ -428,6 +432,13 @@ export function EarthingLightningPage({
               <button
                 type="button"
                 onClick={() => {
+                  setSoilId('alluvial_clay');
+                  setSoilRho('35');
+                  setTargetId('substation');
+                  setTargetOhm('1.0');
+                  setRodLength('3.0');
+                  setRodDiameter('16');
+                  setMeasuredOhm('');
                   setEarthResult(null);
                   setErrorMsg(null);
                 }}
@@ -443,9 +454,23 @@ export function EarthingLightningPage({
             <ResultCard
               calculatorId="earthing"
               calculatorTitle="Earthing System Design"
-              defaultProjectName={`Earthing ${earthResult.requiredRods} Pits (${earthResult.achievedResistance} Ω)`}
-              primaryLabel="Required Parallel Earthing Pits (Theoretical Design)"
-              primaryAnswer={`${earthResult.requiredRods} Rods / Pits  (≈ ${earthResult.achievedResistance} Ω)`}
+              defaultProjectName={`Earthing ${earthResult.targetMet ? `${earthResult.requiredRods} Pits` : 'REDESIGN REQUIRED'} (${earthResult.achievedResistance} Ω)`}
+              primaryLabel={
+                earthResult.targetMet
+                  ? 'Required Parallel Earthing Pits (Theoretical Design)'
+                  : 'Target Resistance NOT Met — Redesign Required'
+              }
+              primaryAnswer={
+                earthResult.targetMet
+                  ? `${earthResult.requiredRods} Rods / Pits  (≈ ${earthResult.achievedResistance} Ω)`
+                  : `TARGET NOT MET (${earthResult.achievedResistance} Ω > ${earthResult.targetResistance} Ω)`
+              }
+              statusBadge={{
+                text: earthResult.targetMet
+                  ? `PRELIMINARY MET (≤ ${earthResult.targetResistance} Ω)`
+                  : 'FAIL — TARGET NOT MET (Redesign Required)',
+                variant: earthResult.targetMet ? 'warn' : 'fail',
+              }}
               metrics={[
                 { label: 'Single Rod Resistance', value: `${earthResult.singleRodResistance} Ω` },
                 { label: 'Combined Resistance (Calc)', value: `${earthResult.achievedResistance} Ω` },
@@ -468,6 +493,23 @@ export function EarthingLightningPage({
               }}
               verification={buildEarthVerification(earthResult)}
               onSaveProject={onSaveProject}
+              extraContent={
+                !earthResult.targetMet ? (
+                  <div className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border-2 border-rose-400 dark:border-rose-700 p-4 space-y-2 text-xs text-rose-950 dark:text-rose-100">
+                    <p className="font-extrabold uppercase tracking-wide">
+                      TARGET NOT MET — REDESIGN REQUIRED
+                    </p>
+                    <p>
+                      Even 24 parallel {rodLength} m rods yield {earthResult.achievedResistance} Ω, which exceeds your target of {earthResult.targetResistance} Ω. Recommended engineering alternatives:
+                    </p>
+                    <ul className="list-disc pl-5 space-y-1">
+                      {earthResult.redesignSuggestions.map((s, idx) => (
+                        <li key={idx}>{s}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : undefined
+              }
             />
           )}
         </>
@@ -596,9 +638,9 @@ export function EarthingLightningPage({
           {lpsResult && (
             <ResultCard
               calculatorId="earthing"
-              calculatorTitle="Lightning Protection Risk Assessment (BNBC)"
+              calculatorTitle="Lightning Protection Risk Assessment (IEC 62305)"
               defaultProjectName={`LPS ${lpsResult.lpsClass} (${bLength}×${bWidth}×${bHeight}m)`}
-              primaryLabel="BNBC / IEC 62305 Protection Level"
+              primaryLabel="IEC 62305 Preliminary Protection Level"
               primaryAnswer={`${lpsResult.lpsClass}  (${lpsResult.riskLevel} Risk)`}
               statusBadge={{
                 text: lpsResult.lpsRequired ? 'LPS Mandatory' : 'Optional',

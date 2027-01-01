@@ -23,6 +23,7 @@ import {
   estimateSuggestedUF,
 } from '../utils/illuminationEngine';
 import { CalculatorShell } from '../components/CalculatorShell';
+import { DecimalInput } from '../components/DecimalInput';
 import { IlluminationRoomLayout2D } from '../components/IlluminationRoomLayout2D';
 import { ResultCard } from '../components/ResultCard';
 
@@ -454,16 +455,12 @@ export function IlluminationPage({
                   <span>Auto ({report.suggestedUF})</span>
                 </button>
               </div>
-              <input
+              <DecimalInput
                 id="lux-uf"
-                type="number"
-                step="0.01"
-                min={0.2}
-                max={0.95}
+                min={0.1}
+                max={1.0}
                 value={input.utilizationFactor}
-                onChange={(e) =>
-                  updateField('utilizationFactor', parseFloat(e.target.value) || 0)
-                }
+                onChange={(val) => updateField('utilizationFactor', val)}
                 className="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono-num text-slate-900 dark:text-slate-100"
               />
             </div>
@@ -475,16 +472,12 @@ export function IlluminationPage({
               >
                 Maintenance Factor (MF)
               </label>
-              <input
+              <DecimalInput
                 id="lux-mf"
-                type="number"
-                step="0.01"
-                min={0.4}
-                max={0.95}
+                min={0.1}
+                max={1.0}
                 value={input.maintenanceFactor}
-                onChange={(e) =>
-                  updateField('maintenanceFactor', parseFloat(e.target.value) || 0)
-                }
+                onChange={(val) => updateField('maintenanceFactor', val)}
                 className="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono-num text-slate-900 dark:text-slate-100"
               />
             </div>
@@ -659,26 +652,90 @@ export function IlluminationPage({
             </div>
           )}
 
+          {/* Fixture Count & Layout Option Chooser (Exact Minimum vs Optional Symmetrical Grid) */}
+          <div
+            data-testid="lux-layout-choice"
+            className="no-print rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold text-[#0B1F3A] dark:text-white">
+                Choose Fixture Layout — Exact Required: {report.exactFixturesRequired} →{' '}
+                {report.minFixturesRequired} Minimum Fixtures ({report.totalLumensRequired.toLocaleString()} lm required)
+              </p>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Symmetrical grid is optional — never forced
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() =>
+                  setInput((prev) => ({
+                    ...prev,
+                    layoutMode: 'exact_min',
+                    overrideRows: null,
+                    overrideCols: null,
+                  }))
+                }
+                className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                  report.layoutMode === 'exact_min' && !input.overrideRows && !input.overrideCols
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 dark:border-emerald-500'
+                    : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-amber-400'
+                }`}
+              >
+                <p className="text-xs font-bold text-[#0B1F3A] dark:text-white">
+                  Exact Minimum: {report.exactMinOption.fixtureCount} Fixtures ({report.exactMinOption.rows}×{report.exactMinOption.cols})
+                </p>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 font-mono-num">
+                  Achieved Avg Lux: ~{report.exactMinOption.achievedLux} lx (Target {report.targetLux} lx)
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setInput((prev) => ({
+                    ...prev,
+                    layoutMode: 'symmetrical_grid',
+                    overrideRows: null,
+                    overrideCols: null,
+                  }))
+                }
+                className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                  report.layoutMode === 'symmetrical_grid' && !input.overrideRows && !input.overrideCols
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 dark:border-emerald-500'
+                    : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-amber-400'
+                }`}
+              >
+                <p className="text-xs font-bold text-[#0B1F3A] dark:text-white">
+                  Optional Symmetrical Grid: {report.symmetricalOption.fixtureCount} Fixtures ({report.symmetricalOption.rows}×{report.symmetricalOption.cols})
+                </p>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 font-mono-num">
+                  Achieved Avg Lux: ~{report.symmetricalOption.achievedLux} lx (Target {report.targetLux} lx)
+                </p>
+              </button>
+            </div>
+          </div>
+
           {/* Primary Emerald-Green Result Card */}
           <ResultCard
             calculatorId="illumination"
             calculatorTitle="Lighting / Lux Design (Lumen Method)"
             defaultProjectName={`${input.roomName} (${report.recommendedFixtures} Fixtures · ${report.estimatedAverageLux} lx)`}
-            primaryLabel={`Recommended Symmetrical Lighting Grid (${report.gridCols} × ${report.gridRows})`}
+            primaryLabel={
+              report.layoutMode === 'symmetrical_grid'
+                ? `Symmetrical Lighting Grid (${report.gridRows} × ${report.gridCols})`
+                : `Exact Minimum Lighting Layout (${report.gridRows} × ${report.gridCols})`
+            }
             primaryAnswer={`${report.recommendedFixtures} Fixtures  ·  ~${report.estimatedAverageLux} Lux`}
             metrics={[
-              { label: 'Exact vs Grid Fixtures', value: `${report.exactFixturesRequired} → ${report.recommendedFixtures} Nos` },
+              { label: 'Total Required Lumens', value: `${report.totalLumensRequired.toLocaleString()} lm` },
+              { label: 'Exact vs Chosen Fixtures', value: `${report.exactFixturesRequired} → ${report.minFixturesRequired} min (Chosen: ${report.recommendedFixtures})` },
               { label: 'Room Area & Index (K)', value: `${report.areaM2} m² (K = ${report.roomIndexK})` },
               { label: 'Fixture Spacing (Sx × Sy)', value: `${report.spacingX_m} m × ${report.spacingY_m} m` },
               { label: 'SHR Check (Actual / Max)', value: `${report.actualSHR} / ${report.maxRecommendedSHR} (${report.shrStatus})` },
               { label: 'Total Lighting Load', value: `${report.totalLightingWatts} W (${report.powerDensityWPerM2} W/m²)` },
               { label: 'Luminous Efficacy', value: `${report.luminousEfficacyLmPerW} lm/W` },
-              {
-                label: 'Emergency Allocation',
-                value: report.emergencyLighting.enabled
-                  ? `${report.emergencyLighting.emergencyFixtureCount} Fixtures (${report.emergencyLighting.emergencyWattsTotal} W)`
-                  : 'Disabled',
-              },
               {
                 label: 'Ceiling Fan (Separate)',
                 value: `${report.ceilingFan.recommendedCount} × ${report.ceilingFan.recommendedSweepInch}" (${report.ceilingFan.totalFanWatts} W)`,

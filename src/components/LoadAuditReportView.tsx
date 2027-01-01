@@ -42,6 +42,7 @@ export function LoadAuditReportView({
 
   // Expandable detailed sections (collapsed by default so Main Result stays super clean!)
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
+    dbSchedule: true,
     breakdown: false,
     phase: false,
     breakerCable: false,
@@ -292,25 +293,238 @@ export function LoadAuditReportView({
             Expand any section below for detailed engineering audit tables, formulas, and phase redistribution.
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onNavigate('substation')}
-              className="px-3 py-1.5 rounded-xl bg-[#0B1F3A]/10 dark:bg-amber-500/15 text-[#0B1F3A] dark:text-amber-300 font-bold flex items-center gap-1 hover:opacity-90 cursor-pointer"
-            >
-              <span>Design Substation</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            {audit.maxDemandKW <= 50 ? (
+              <span
+                data-testid="no-substation-badge"
+                className="px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sky-900 dark:text-sky-200 font-semibold"
+              >
+                No substation required (MD {audit.maxDemandKW} kW ≤ 50 kW — confirm with distribution company)
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onNavigate('substation')}
+                className="px-3 py-1.5 rounded-xl bg-[#0B1F3A]/10 dark:bg-amber-500/15 text-[#0B1F3A] dark:text-amber-300 font-bold flex items-center gap-1 hover:opacity-90 cursor-pointer"
+              >
+                <span>Design Substation</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onNavigate('generator')}
               className="px-3 py-1.5 rounded-xl bg-emerald-600/10 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 font-bold flex items-center gap-1 hover:opacity-90 cursor-pointer"
             >
               <Fuel className="w-3.5 h-3.5" />
-              <span>Size Generator ({audit.generatorPreview.preliminaryGensetKVA} kVA est.)</span>
+              <span>
+                Size Generator (
+                {audit.generatorPreview.preliminaryGensetKVA > 0
+                  ? `${audit.generatorPreview.preliminaryGensetKVA} kVA est. for ${audit.generatorPreview.essentialRunningKW} kW essential`
+                  : 'Enter essential loads'}
+                )
+              </span>
             </button>
           </div>
         </div>
       </div>
+
+      {/* EXPANDABLE SECTION 0: BUILDING DB / CB SCHEDULE (Per-Flat, Floor DB & Main Board) */}
+      {audit.dbSchedule && audit.dbSchedule.flatDbs.length > 0 && (
+        <div
+          data-testid="building-db-schedule"
+          className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden"
+        >
+          <button
+            type="button"
+            onClick={() => toggleSection('dbSchedule')}
+            className="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer"
+          >
+            <div>
+              <h3 className="text-sm font-bold text-[#0B1F3A] dark:text-white">
+                Building DB / CB Schedule (Per-Flat DBs, Floor Incomers, Main MCCB &amp; Feeder VD Check)
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {audit.dbSchedule.flatDbs.length} Flat/Room DB(s) · {audit.dbSchedule.floorDbs.length} Floor DB(s) · Main Incomer:{' '}
+                {audit.dbSchedule.mainBoard.mainBreakerA}A {bc.breakerType}
+              </p>
+            </div>
+            {openSections.dbSchedule ? (
+              <ChevronUp className="w-5 h-5 text-slate-500" />
+            ) : (
+              <ChevronDown className="w-5 h-5 text-slate-500" />
+            )}
+          </button>
+
+          {openSections.dbSchedule && (
+            <div className="px-5 pb-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-5 text-xs">
+              <p className="text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                {audit.dbSchedule.practiceNote}
+              </p>
+
+              {/* Main Building Distribution Board & Floor DB Summary */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/60 space-y-1.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-900 dark:text-emerald-300">
+                    Main Building DB (MDB)
+                  </p>
+                  <p className="font-mono-num font-extrabold text-sm text-[#0B1F3A] dark:text-white">
+                    Main Breaker: {audit.dbSchedule.mainBoard.mainBreakerA}A ({audit.dbSchedule.mainBoard.mainBreakerSpec})
+                  </p>
+                  <p className="font-mono-num text-slate-700 dark:text-slate-300">
+                    Feeder: {audit.dbSchedule.mainBoard.mainFeederCableSpec} ({audit.dbSchedule.mainBoard.feederLengthM} m) · ΔV ={' '}
+                    {audit.dbSchedule.mainBoard.feederVdV} V ({audit.dbSchedule.mainBoard.feederVdPercent}% —{' '}
+                    <span className={audit.dbSchedule.mainBoard.feederVdPass ? 'text-emerald-700 dark:text-emerald-400 font-bold' : 'text-red-600 font-bold'}>
+                      {audit.dbSchedule.mainBoard.feederVdPass ? 'PASS' : 'FAIL'}
+                    </span>
+                    )
+                  </p>
+                  <p className="text-[11px] font-mono-num text-slate-600 dark:text-slate-400 break-words">
+                    {audit.dbSchedule.mainBoard.formula}
+                  </p>
+                </div>
+
+                {/* Phase Balance Quick Table */}
+                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                    3-Phase Balance Summary ({pb.status} — {pb.maxDeviationPercent}% Imbalance)
+                  </p>
+                  <div className="grid grid-cols-3 gap-2 font-mono-num text-center">
+                    {(['R', 'Y', 'B'] as const).map((ph) => (
+                      <div
+                        key={ph}
+                        className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+                      >
+                        <p className="font-bold text-slate-700 dark:text-slate-200">Phase {ph}</p>
+                        <p className="font-extrabold text-[#0B1F3A] dark:text-amber-300">
+                          {pb[ph].demandCurrentA} A
+                        </p>
+                        <p className="text-[10px] text-slate-500">{pb[ph].demandKW} kW</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Floor DB Incomers Table */}
+              <div className="space-y-2">
+                <h4 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                  Floor DB Incomers &amp; Riser Feeder Schedule
+                </h4>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-left">
+                        <th className="py-2 pr-2">Floor DB</th>
+                        <th className="py-2 px-2 text-right">MD (kVA)</th>
+                        <th className="py-2 px-2 text-right">I_design (A)</th>
+                        <th className="py-2 px-2">Floor Incomer</th>
+                        <th className="py-2 px-2">Feeder Cable</th>
+                        <th className="py-2 pl-2 text-right">VD Check ({audit.dbSchedule.floorDbs[0]?.feederLengthM ?? 15}m)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-mono-num">
+                      {audit.dbSchedule.floorDbs.map((fl) => (
+                        <tr key={fl.floorName}>
+                          <td className="py-2 pr-2 font-sans font-semibold text-slate-900 dark:text-slate-100">
+                            {fl.floorName} ({fl.flatCount})
+                          </td>
+                          <td className="py-2 px-2 text-right">{fl.demandKVA}</td>
+                          <td className="py-2 px-2 text-right">{fl.designCurrentA} A</td>
+                          <td className="py-2 px-2 font-bold text-[#0B1F3A] dark:text-amber-300">{fl.incomerSpec}</td>
+                          <td className="py-2 px-2">{fl.feederCableSpec}</td>
+                          <td className={`py-2 pl-2 text-right font-bold ${fl.feederVdPass ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600'}`}>
+                            {fl.feederVdV} V ({fl.feederVdPercent}%) {fl.feederVdPass ? 'PASS' : 'FAIL'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Per-Flat / Room DB Schedules */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                  Per-Flat / Room Distribution Board Schedules (Branch MCBs, 30mA RCCB &amp; Spare Ways)
+                </h4>
+                <div className="space-y-3">
+                  {audit.dbSchedule.flatDbs.map((flat) => (
+                    <div
+                      key={flat.roomId}
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 space-y-2.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="font-bold text-slate-900 dark:text-white">
+                            {flat.flatName} — {flat.floorName} (Phase {flat.assignedPhase})
+                          </span>
+                          <p className="text-[11px] font-mono-num text-slate-600 dark:text-slate-400 mt-0.5">
+                            {flat.incomerFormula}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5 font-mono-num text-[11px]">
+                          <span className="px-2 py-0.5 rounded bg-[#0B1F3A] text-white dark:bg-amber-500 dark:text-slate-950 font-bold">
+                            Incomer: {flat.incomerSpec}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-900 dark:text-emerald-200 font-bold">
+                            {flat.rccbSpec}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold">
+                            Spare Ways: {flat.spareWays} ({flat.totalWays}-Way DB)
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-xs">
+                          <thead>
+                            <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-left">
+                              <th className="py-1.5 pr-2">Ckt</th>
+                              <th className="py-1.5 px-2">Branch Circuit</th>
+                              <th className="py-1.5 px-2 text-right">Load (W)</th>
+                              <th className="py-1.5 px-2 text-right">Ib (A)</th>
+                              <th className="py-1.5 px-2">MCB Size</th>
+                              <th className="py-1.5 px-2">Cable Size</th>
+                              <th className="py-1.5 pl-2">RCCB</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200/70 dark:divide-slate-700/60 font-mono-num">
+                            {flat.branchCircuits.map((br) => (
+                              <tr key={br.circuitCode}>
+                                <td className="py-1.5 pr-2 font-bold">{br.circuitCode}</td>
+                                <td className="py-1.5 px-2 font-sans">
+                                  <span className="font-semibold text-slate-900 dark:text-slate-100">{br.circuitType}:</span>{' '}
+                                  <span className="text-slate-600 dark:text-slate-400">{br.description}</span>
+                                  <div className="text-[10px] font-mono-num text-slate-500">{br.formula}</div>
+                                </td>
+                                <td className="py-1.5 px-2 text-right">{br.connectedW}</td>
+                                <td className="py-1.5 px-2 text-right font-bold">{br.loadCurrentIbA} A</td>
+                                <td className="py-1.5 px-2 font-bold text-[#0B1F3A] dark:text-amber-300">{br.mcbSpec}</td>
+                                <td className="py-1.5 px-2">{br.cableSpec}</td>
+                                <td className="py-1.5 pl-2 text-emerald-700 dark:text-emerald-400">{br.rccbLabel}</td>
+                              </tr>
+                            ))}
+                            <tr className="bg-slate-100/70 dark:bg-slate-800/70">
+                              <td className="py-1.5 pr-2 font-bold">SP</td>
+                              <td colSpan={6} className="py-1.5 px-2 font-sans text-slate-600 dark:text-slate-300">
+                                <strong>{flat.spareWays} Spare Way(s)</strong> (1 per 5 circuits) · Sub-main Feeder:{' '}
+                                <span className="font-mono-num">{flat.feederCableSpec} ({flat.feederLengthM}m)</span> — ΔV ={' '}
+                                <span className="font-mono-num font-bold">
+                                  {flat.feederVdV} V ({flat.feederVdPercent}% {flat.feederVdPass ? 'PASS' : 'FAIL'})
+                                </span>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* EXPANDABLE SECTION 1: FLOOR, ROOM & CATEGORY BREAKDOWN */}
       <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
@@ -773,6 +987,9 @@ export function LoadAuditReportView({
                   Essential Running: {audit.generatorPreview.essentialRunningKW} kW (
                   {audit.generatorPreview.essentialRunningKVA} kVA) · Largest Motor/Lift:{' '}
                   {audit.generatorPreview.largestMotorOrLiftKW} kW
+                </p>
+                <p className="font-mono-num text-[11px] text-slate-600 dark:text-slate-300 mt-1">
+                  {audit.generatorPreview.formula}
                 </p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                   {audit.generatorPreview.note}

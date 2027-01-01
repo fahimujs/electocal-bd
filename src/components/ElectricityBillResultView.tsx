@@ -17,8 +17,10 @@ import {
 } from 'lucide-react';
 import { SavedCalculation } from '../types/electrical';
 import {
+  ElectricityBillInput,
   ElectricityBillReport,
   MonthlyComparisonInput,
+  comparePerFlatVsSingleMeter,
 } from '../utils/electricityBillEngine';
 import {
   buildBillPlainTextSummary,
@@ -29,6 +31,7 @@ import { MathFormula } from './MathFormula';
 
 interface ElectricityBillResultViewProps {
   report: ElectricityBillReport;
+  billInput?: ElectricityBillInput;
   comparisonInput: MonthlyComparisonInput;
   onUpdateComparison: (patch: Partial<MonthlyComparisonInput>) => void;
   onSaveProject: (entry: SavedCalculation) => void;
@@ -43,6 +46,7 @@ function fmtTaka(amount: number): string {
 
 export function ElectricityBillResultView({
   report,
+  billInput,
   comparisonInput,
   onUpdateComparison,
   onSaveProject,
@@ -52,7 +56,11 @@ export function ElectricityBillResultView({
   const [saveOpen, setSaveOpen] = useState(false);
   const [projectName, setProjectName] = useState(report.projectOrConsumerName);
   const [savedNotice, setSavedNotice] = useState(false);
-  const [showDetailedCalc, setShowDetailedCalc] = useState(false);
+  const [showDetailedCalc, setShowDetailedCalc] = useState(true);
+  const [showFlatVsSingle, setShowFlatVsSingle] = useState(false);
+  const [compareFlats, setCompareFlats] = useState(6);
+  const [compareUnitsPerFlat, setCompareUnitsPerFlat] = useState(200);
+  const [compareSanctionedPerFlat, setCompareSanctionedPerFlat] = useState(2);
 
   const handleCopy = async () => {
     try {
@@ -140,13 +148,15 @@ export function ElectricityBillResultView({
     {
       label: 'Energy Charge',
       value: fmtTaka(report.energyChargeBdt),
-      sub: `${report.slabBreakdown.length} progressive slab${report.slabBreakdown.length === 1 ? '' : 's'}`,
+      sub: report.lifelineApplied
+        ? `Lifeline applied (≤ ${report.lifelineMaxUnits}u @ ৳${report.lifelineRateBdt.toFixed(2)}/u)`
+        : `${report.slabBreakdown.length} progressive slab${report.slabBreakdown.length === 1 ? '' : 's'}${report.category === 'Residential' ? ' (Lifeline OFF)' : ''}`,
       accent: false,
     },
     {
       label: 'Demand Charge',
       value: fmtTaka(report.demandChargeBdt),
-      sub: `${report.sanctionedLoadKW} kW × ৳${report.demandChargePerKw}/kW`,
+      sub: `Sanctioned ${report.sanctionedLoadKW} kW × ৳${report.demandChargePerKw}/kW`,
       accent: false,
     },
     {
@@ -158,10 +168,7 @@ export function ElectricityBillResultView({
     {
       label: 'Meter Rent & Other Charges',
       value: fmtTaka(report.meterRentAndOtherChargesBdt),
-      sub:
-        report.meterRentAndOtherChargesBdt > 0
-          ? 'Rent, fixed, service, late/other'
-          : 'No extra fixed charges set',
+      sub: `Meter Rent: ${fmtTaka(report.meterRentBdt)} (editable)`,
       accent: false,
     },
     {
@@ -462,7 +469,125 @@ export function ElectricityBillResultView({
             <ChevronDown className="w-4 h-4" />
           )}
         </button>
+
+        {billInput && report.category === 'Residential' && (
+          <button
+            type="button"
+            aria-expanded={showFlatVsSingle}
+            onClick={() => setShowFlatVsSingle((prev) => !prev)}
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 text-xs font-bold text-[#0B1F3A] dark:text-emerald-100 hover:bg-emerald-100/50 dark:hover:bg-emerald-900/40 flex items-center gap-2 cursor-pointer transition-colors"
+          >
+            <span>
+              {showFlatVsSingle ? 'Hide Flat vs Single Meter' : 'Per-Flat vs Single Building Meter'}
+            </span>
+            {showFlatVsSingle ? (
+              <ChevronUp className="w-4 h-4" />
+            ) : (
+              <ChevronDown className="w-4 h-4" />
+            )}
+          </button>
+        )}
       </div>
+
+      {/* Per-Flat Separate Meters vs Single Building Meter Comparison */}
+      {showFlatVsSingle && billInput && report.category === 'Residential' && (() => {
+        const flatCmp = comparePerFlatVsSingleMeter({
+          baseInput: billInput,
+          numFlats: compareFlats,
+          unitsPerFlat: compareUnitsPerFlat,
+          sanctionedPerFlatKW: compareSanctionedPerFlat,
+        });
+        return (
+          <div
+            data-testid="flat-vs-single-meter"
+            className="rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/70 p-4 sm:p-5 space-y-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-bold text-[#0B1F3A] dark:text-white">
+                Per-Flat Separate Meters vs Single Building Meter (Progressive Slab Effect)
+              </h3>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Uses your active {report.utility} LT-A tariff slabs
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 no-print">
+              <div>
+                <label htmlFor="cmp-flats" className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  Number of Flats
+                </label>
+                <input
+                  id="cmp-flats"
+                  type="number"
+                  min={2}
+                  max={60}
+                  value={compareFlats}
+                  onChange={(e) => setCompareFlats(Math.max(2, parseInt(e.target.value, 10) || 2))}
+                  className="w-full h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono-num"
+                />
+              </div>
+              <div>
+                <label htmlFor="cmp-units" className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  Monthly Units per Flat (kWh)
+                </label>
+                <input
+                  id="cmp-units"
+                  type="number"
+                  min={10}
+                  value={compareUnitsPerFlat}
+                  onChange={(e) => setCompareUnitsPerFlat(Math.max(10, parseFloat(e.target.value) || 100))}
+                  className="w-full h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono-num"
+                />
+              </div>
+              <div>
+                <label htmlFor="cmp-sanction" className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  Sanctioned Load / Flat (kW)
+                </label>
+                <input
+                  id="cmp-sanction"
+                  type="number"
+                  step="0.5"
+                  min={0.5}
+                  value={compareSanctionedPerFlat}
+                  onChange={(e) => setCompareSanctionedPerFlat(Math.max(0.5, parseFloat(e.target.value) || 2))}
+                  className="w-full h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono-num"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+                <p className="text-slate-600 dark:text-slate-400">
+                  Separate Meters ({flatCmp.numFlats} × {flatCmp.unitsPerFlat}u)
+                </p>
+                <p className="mt-1 text-base font-extrabold font-mono-num text-emerald-800 dark:text-emerald-200">
+                  {fmtTaka(flatCmp.totalSeparateMetersBdt)} / mo
+                </p>
+                <p className="text-[11px] text-slate-500">{fmtTaka(flatCmp.perFlatBillEachBdt)} per flat</p>
+              </div>
+              <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
+                <p className="text-slate-600 dark:text-slate-400">
+                  1 Combined Meter ({flatCmp.totalUnits}u)
+                </p>
+                <p className="mt-1 text-base font-extrabold font-mono-num text-amber-800 dark:text-amber-200">
+                  {fmtTaka(flatCmp.singleMeterTotalBdt)} / mo
+                </p>
+                <p className="text-[11px] text-slate-500">Pushes units into highest ৳17.35 slab</p>
+              </div>
+              <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                <p className="text-slate-600 dark:text-slate-400">Savings with Separate Flat Meters</p>
+                <p className="mt-1 text-base font-extrabold font-mono-num text-[#0B1F3A] dark:text-white">
+                  {fmtTaka(flatCmp.monthlySavingsWithSeparateBdt)} / mo
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  ≈ {fmtTaka(flatCmp.annualSavingsWithSeparateBdt)} / year
+                </p>
+              </div>
+            </div>
+            <p className="text-[11px] font-mono-num text-slate-600 dark:text-slate-400">
+              {flatCmp.formulaText}
+            </p>
+          </div>
+        );
+      })()}
 
       {/* Collapsible Detailed Bill Calculation Section */}
       {showDetailedCalc && (
@@ -524,14 +649,12 @@ export function ElectricityBillResultView({
                     </td>
                     <td className="py-1.5 pl-3 text-right">৳ {report.vatBdt.toFixed(2)}</td>
                   </tr>
-                  {report.meterRentBdt > 0 && (
-                    <tr className="text-slate-600 dark:text-slate-300">
-                      <td colSpan={3} className="py-1 font-sans">
-                        Meter Rent
-                      </td>
-                      <td className="py-1 pl-3 text-right">৳ {report.meterRentBdt.toFixed(2)}</td>
-                    </tr>
-                  )}
+                  <tr className="text-slate-600 dark:text-slate-300">
+                    <td colSpan={3} className="py-1 font-sans">
+                      Meter Rent (Editable, default ৳0.00)
+                    </td>
+                    <td className="py-1 pl-3 text-right">৳ {report.meterRentBdt.toFixed(2)}</td>
+                  </tr>
                   {report.fixedChargeBdt > 0 && (
                     <tr className="text-slate-600 dark:text-slate-300">
                       <td colSpan={3} className="py-1 font-sans">

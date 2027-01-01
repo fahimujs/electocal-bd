@@ -123,6 +123,7 @@ export interface MultiLoadGeneratorInput {
   alternatorXdpp: number; // default 0.14 p.u. subtransient reactance
   ambientDeratingFactor: number; // default 1.0 (e.g. 0.96 for 40C ambient)
   fuelCurve?: GeneratorFuelCurveConfig;
+  standardSizesKva?: number[]; // editable standard generator kVA list (defaults to STANDARD_GENERATOR_KVA)
 }
 
 export interface MultiLoadGeneratorResult {
@@ -148,6 +149,7 @@ export interface MultiLoadGeneratorResult {
   requiredKvaGoverning: number;
   governingCriterion: 'Continuous Active Power (kW)' | 'Continuous Apparent Power (kVA)' | 'Motor Starting Voltage Dip (SkVA)';
   // Recommended Equipment
+  availableStandardSizesKva: number[];
   standardGeneratorKVA: number;
   generatorRatedKW: number;
   continuousLoadingPercent: number;
@@ -166,6 +168,12 @@ export interface MultiLoadGeneratorResult {
   // Breakdowns & Engineering Notes
   evaluatedLoads: EvaluatedGeneratorLoad[];
   stepSequence: LoadStepEvaluation[];
+  substitutedFormulas: {
+    continuousKw: string;
+    continuousKva: string;
+    motorStartDip: string;
+    ats: string;
+  };
   engineeringNotes: string[];
   warnings: string[];
   formulaUsed: string;
@@ -452,9 +460,15 @@ export function calculateMultiLoadGenerator(
     governingCriterion = 'Motor Starting Voltage Dip (SkVA)';
   }
 
+  const sizeList =
+    input.standardSizesKva && input.standardSizesKva.length > 0
+      ? [...input.standardSizesKva].filter((v) => Number.isFinite(v) && v > 0).sort((a, b) => a - b)
+      : [...STANDARD_GENERATOR_KVA];
+
+  const minGenKva = sizeList[0] ?? 10;
   const standardGeneratorKVA = nextStandardRating(
-    Math.max(15, requiredKvaGoverning),
-    STANDARD_GENERATOR_KVA
+    Math.max(minGenKva, requiredKvaGoverning),
+    sizeList
   );
   const generatorRatedKW = round2(standardGeneratorKVA * genPF);
   const continuousLoadingPercent =
@@ -559,6 +573,26 @@ export function calculateMultiLoadGenerator(
     `6. Fuel Estimate (${fuelBasisLabel}): Operating (${round2(sizedKW)} kW) ≈ ${fuelAtOperatingLoadLph} L/hr | 75% Load ≈ ${fuelAt75LoadLph} L/hr | 100% Load ≈ ${fuelAt100LoadLph} L/hr.`,
   ];
 
+  const substitutedFormulas = {
+    continuousKw: `S_cont(kW) = P_run / (L_max × k_amb × PF_gen) = ${round2(sizedKW)} / (${round2(
+      maxLoadRatio
+    )} × ${ambDerate} × ${genPF}) = ${requiredKvaByContinuousKW} kVA`,
+    continuousKva: `S_cont(kVA) = S_run / (L_max × k_amb) = ${round2(totalRunningKVA)} / (${round2(
+      maxLoadRatio
+    )} × ${ambDerate}) = ${requiredKvaByContinuousKVA} kVA`,
+    motorStartDip:
+      governingStartStepKVA > 0
+        ? `ΔV% = (S_step × Xd'') / (S_gen × k_amb + S_step × Xd'') × 100 = (${round2(
+            governingStartStepKVA
+          )} × ${xdpp}) / (${standardGeneratorKVA} × ${ambDerate} + ${round2(
+            governingStartStepKVA
+          )} × ${xdpp}) × 100 = ${worstStepVoltageDipPercent}% (Limit ≤ ${dipLimitPct}%)`
+        : 'No motor starting surge entered — continuous running load governs.',
+    ats: `I_gen_FLC = (${standardGeneratorKVA} × 1000) / (√3 × ${v3}) = ${generatorFLCAmps} A → ATS ≥ 1.25 × ${generatorFLCAmps} = ${round2(
+      generatorFLCAmps * 1.25
+    )} A → ${recommendedAtsAmps} A`,
+  };
+
   return {
     totalAllRunningKW: round3(allKW),
     totalAllRunningKVA: round3(Math.hypot(allKW, allKVAR)),
@@ -579,6 +613,7 @@ export function calculateMultiLoadGenerator(
     requiredKvaByVoltageDip,
     requiredKvaGoverning: round2(requiredKvaGoverning),
     governingCriterion,
+    availableStandardSizesKva: sizeList,
     standardGeneratorKVA,
     generatorRatedKW,
     continuousLoadingPercent,
@@ -594,6 +629,7 @@ export function calculateMultiLoadGenerator(
     fuelAt100LoadLph,
     evaluatedLoads,
     stepSequence,
+    substitutedFormulas,
     engineeringNotes,
     warnings,
     formulaUsed,

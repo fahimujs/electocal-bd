@@ -13,6 +13,7 @@ import {
 import { CableCircuitPurpose } from '../utils/calculations';
 import {
   CableAuditReport,
+  CableCheckMode,
   CableConstructionCode,
   CableDesignInput,
   CableDutyType,
@@ -20,6 +21,8 @@ import {
   CableInsulationType,
   CableTypeMode,
   IEC_CABLE_REFERENCE_TABLE,
+  STANDARD_CABLE_SIZES_MM2,
+  VoltageDropTempBasis,
   designCable,
   formatCableSizeBd,
 } from '../utils/cableEngine';
@@ -40,11 +43,14 @@ export function CableSizingPage({
   onSaveProject,
   onRecordHistory,
 }: CableSizingPageProps) {
+  const [checkMode, setCheckMode] = useState<CableCheckMode>('auto');
+  const [manualCheckSizeMm2, setManualCheckSizeMm2] = useState<string>('2.5');
+  const [vdTempBasis, setVdTempBasis] = useState<VoltageDropTempBasis>('operating_hot');
   const [circuitPurpose, setCircuitPurpose] = useState<CableCircuitPurpose>('general');
   const [inputMode, setInputMode] = useState<'W' | 'kW' | 'A'>('kW');
   const [loadValue, setLoadValue] = useState<string>('');
   const [phase, setPhase] = useState<PhaseType>('3-phase');
-  const [voltage, setVoltage] = useState<string>('415');
+  const [voltage, setVoltage] = useState<string>('400');
   const [pf, setPf] = useState<string>('0.85');
   const [lengthValue, setLengthValue] = useState<string>('30');
   const [lengthUnit, setLengthUnit] = useState<'m' | 'ft'>('m');
@@ -61,7 +67,7 @@ export function CableSizingPage({
   const [dutyType, setDutyType] = useState<CableDutyType>('continuous');
   const [prospectiveFaultKA, setProspectiveFaultKA] = useState<string>('');
   const [earthFaultKA, setEarthFaultKA] = useState<string>('');
-  const [disconnectionTimeS, setDisconnectionTimeS] = useState<string>('0.2');
+  const [disconnectionTimeS, setDisconnectionTimeS] = useState<string>('0.4');
   const [eccMaterial, setEccMaterial] = useState<ConductorType>('Cu');
   const [siteDataConfirmed, setSiteDataConfirmed] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -275,27 +281,27 @@ export function CableSizingPage({
     const tdisc = parseFloat(disconnectionTimeS);
 
     if (isNaN(lv) || lv <= 0) {
-      setErrorMsg('Enter a valid load value (W, kW, or Amp).');
+      setResultOrClearError('Enter a valid load value (W, kW, or Amp).');
       return;
     }
     if (isNaN(v) || v <= 0) {
-      setErrorMsg('Enter a valid supply voltage (e.g. 230V, 400V, or 415V).');
+      setResultOrClearError('Enter a valid supply voltage (e.g. 230V, 400V, or 415V).');
       return;
     }
     if (isNaN(p) || p <= 0 || p > 1) {
-      setErrorMsg('Power factor must be between 0.1 and 1.0.');
+      setResultOrClearError('Power factor must be between 0.1 and 1.0.');
       return;
     }
     if (isNaN(len) || len <= 0) {
-      setErrorMsg('Enter a valid one-way cable length.');
+      setResultOrClearError('Enter a valid one-way cable length.');
       return;
     }
     if (isNaN(amb) || amb < 5 || amb >= (insulation === 'XLPE' ? 90 : 70)) {
-      setErrorMsg('Ambient temperature must be below the cable insulation rating.');
+      setResultOrClearError('Ambient temperature must be below the cable insulation rating.');
       return;
     }
     if (isNaN(tdisc) || tdisc <= 0 || tdisc > 5) {
-      setErrorMsg('Disconnection time must be between 0.01 s and 5.0 s.');
+      setResultOrClearError('Disconnection time must be between 0.01 s and 5.0 s.');
       return;
     }
 
@@ -305,6 +311,9 @@ export function CableSizingPage({
 
     runDesign(
       {
+        checkMode,
+        manualCheckSizeMm2: parseFloat(manualCheckSizeMm2) || 2.5,
+        vdTempBasis,
         inputMode,
         loadValue: lv,
         phase,
@@ -334,9 +343,38 @@ export function CableSizingPage({
     scrollToResult();
   };
 
+  const setResultOrClearError = (msg: string) => {
+    setErrorMsg(msg);
+    setReport(null);
+  };
+
   const handleReset = () => {
+    setCheckMode('auto');
+    setManualCheckSizeMm2('2.5');
+    setVdTempBasis('operating_hot');
+    setCircuitPurpose('general');
+    setInputMode('kW');
     setLoadValue('');
+    setPhase('3-phase');
+    setVoltage('400');
+    setPf('0.85');
     setLengthValue('30');
+    setLengthUnit('m');
+    setConductor('Cu');
+    setInsulation('XLPE');
+    setCableType('single_core');
+    setConstruction('auto');
+    setInstallMethod('tray_perforated');
+    setAmbientTempC('35');
+    setGroupingDerating('1.00');
+    setParallelRuns('0');
+    setMaxVDrop('5.0');
+    setDutyType('continuous');
+    setProspectiveFaultKA('');
+    setEarthFaultKA('');
+    setDisconnectionTimeS('0.4');
+    setEccMaterial('Cu');
+    setSiteDataConfirmed(false);
     setReport(null);
     setErrorMsg(null);
   };
@@ -357,6 +395,38 @@ export function CableSizingPage({
       onToggleFavourite={onToggleFavourite}
       errorMsg={errorMsg}
     >
+      {/* Calculation Mode: Auto-Select vs Check This Cable Size */}
+      <div className="no-print flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            setCheckMode('auto');
+            setErrorMsg(null);
+          }}
+          className={`min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-colors cursor-pointer ${
+            checkMode === 'auto'
+              ? 'bg-[#0B1F3A] border-[#0B1F3A] text-white dark:bg-amber-500 dark:border-amber-500 dark:text-slate-950'
+              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-amber-400'
+          }`}
+        >
+          1. Auto-Select Cable Size
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setCheckMode('manual_check');
+            setErrorMsg(null);
+          }}
+          className={`min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-colors cursor-pointer ${
+            checkMode === 'manual_check'
+              ? 'bg-[#0B1F3A] border-[#0B1F3A] text-white dark:bg-amber-500 dark:border-amber-500 dark:text-slate-950'
+              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-amber-400'
+          }`}
+        >
+          2. Check This Cable Size
+        </button>
+      </div>
+
       {/* Circuit Purpose & Minimum Size Presets */}
       <div className="no-print flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -393,6 +463,34 @@ export function CableSizingPage({
         onSubmit={handleCalculate}
         className="no-print rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-5"
       >
+        {checkMode === 'manual_check' && (
+          <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700/70 p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+            <div>
+              <label
+                htmlFor="cable-manual-size"
+                className="block text-xs font-bold text-amber-950 dark:text-amber-200 mb-1.5"
+              >
+                Cable Size to Check (mm²)
+              </label>
+              <select
+                id="cable-manual-size"
+                value={manualCheckSizeMm2}
+                onChange={(e) => setManualCheckSizeMm2(e.target.value)}
+                className="w-full h-11 px-3 rounded-xl bg-white dark:bg-slate-900 border border-amber-400 dark:border-amber-600 text-sm font-mono-num font-bold text-slate-900 dark:text-slate-100"
+              >
+                {STANDARD_CABLE_SIZES_MM2.map((sz) => (
+                  <option key={sz} value={String(sz)}>
+                    {formatCableSizeBd(sz, construction)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p className="text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+              Checks exact Voltage Drop (V &amp; %), derated ampacity (I_z), and I_b ≤ I_n ≤ I_z coordination for your chosen cable size.
+            </p>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {/* Load Input + Unit Toggle */}
           <div>
@@ -671,24 +769,35 @@ export function CableSizingPage({
             </div>
           </div>
 
-          {/* Voltage Drop Limit */}
+          {/* Voltage Drop Limit & Resistance Temp Basis */}
           <div className="min-w-0">
             <label
               htmlFor="cable-vdrop"
               className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
             >
-              Max Voltage Drop Limit (%)
+              Max Voltage Drop (%) &amp; Resistance Basis
             </label>
-            <select
-              id="cable-vdrop"
-              value={maxVDrop}
-              onChange={(e) => setMaxVDrop(e.target.value)}
-              className="min-w-0 w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono-num text-slate-900 dark:text-slate-100"
-            >
-              <option value="5.0">5.0% — Power / Sub-Main Feeder</option>
-              <option value="3.0">3.0% — Lighting Final Circuit</option>
-              <option value="2.5">2.5% — Strict Transformer/Main Feeder</option>
-            </select>
+            <div className="grid grid-cols-2 gap-1.5">
+              <select
+                id="cable-vdrop"
+                value={maxVDrop}
+                onChange={(e) => setMaxVDrop(e.target.value)}
+                className="min-w-0 w-full h-11 px-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono-num text-slate-900 dark:text-slate-100"
+              >
+                <option value="2.5">2.5% (Strict)</option>
+                <option value="3.0">3.0% (Lighting)</option>
+                <option value="5.0">5.0% (Power)</option>
+              </select>
+              <select
+                aria-label="Voltage drop temperature resistance basis"
+                value={vdTempBasis}
+                onChange={(e) => setVdTempBasis(e.target.value as VoltageDropTempBasis)}
+                className="min-w-0 w-full h-11 px-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100"
+              >
+                <option value="operating_hot">Hot (70/90°C)</option>
+                <option value="cold_20c">Cold 20°C (ρ=0.0175)</option>
+              </select>
+            </div>
           </div>
 
           {/* Short-Circuit & ECC Fault Parameters */}
@@ -766,7 +875,7 @@ export function CableSizingPage({
             className="min-h-[48px] px-6 py-3 rounded-xl bg-[#0B1F3A] hover:bg-[#132f55] dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950 text-sm font-bold flex items-center gap-2 cursor-pointer"
           >
             <Calculator className="w-5 h-5" />
-            <span>Calculate Cable Size</span>
+            <span>{checkMode === 'manual_check' ? 'Check This Cable Size' : 'Calculate Cable Size'}</span>
           </button>
           <button
             type="button"

@@ -28,12 +28,12 @@ type RefTab =
 
 const REF_TABS: { id: RefTab; label: string }[] = [
   { id: 'formulas', label: 'All Formulas' },
-  { id: 'demand', label: 'BNBC Demand Factor' },
+  { id: 'demand', label: 'Demand & Diversity Factors' },
   { id: 'wiring', label: 'Wiring, Colour & Testing' },
   { id: 'cables', label: 'Cable Capacity (Cu/Al)' },
   { id: 'breakers', label: 'Breaker Ratings' },
   { id: 'transformers', label: 'Transformer Sizes' },
-  { id: 'lux', label: 'BNBC Lux Levels' },
+  { id: 'lux', label: 'Illuminance (Lux) Levels' },
   { id: 'earthing', label: 'Earthing Values' },
 ];
 
@@ -67,10 +67,10 @@ export function ReferenceLibraryPage() {
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-bold text-[#0B1F3A] dark:text-white">
-                BNBC 2020 Reference &amp; Formula Library
+                Electrical Reference &amp; Formula Library (Bangladesh)
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Standard tables, ratings, and core electrical engineering formulas
+                Standard tables, ratings, and formulas (IEC / typical practice — verify project values from BNBC 2020 Part 8 Ch. 1 / official source)
               </p>
             </div>
           </div>
@@ -143,17 +143,17 @@ export function ReferenceLibraryPage() {
           {/* Category-Wise Demand & Power Factor Table */}
           <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
             <h2 className="text-base font-bold text-[#0B1F3A] dark:text-white mb-1">
-              BNBC 2020 Category-Wise Demand Factors & Default Power Factors
+              Category-Wise Demand Factors &amp; Default Power Factors (Typical Practice)
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
-              Rule: Demand factor differs by load category (never apply one flat DF across all categories unless manually selected). Emergency / Fire life-safety load is always 1.00.
+              Typical practice — verify from BNBC 2020 Part 8 Ch. 1 / official source (all defaults are editable in the Load Calculator). Emergency / Fire life-safety load is always 1.00.
             </p>
             <div className="overflow-x-auto table-scroll">
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500">
                     <th className="py-2.5 pr-3 font-semibold">Load Category</th>
-                    <th className="py-2.5 px-3 text-right font-semibold">BNBC DF Range</th>
+                    <th className="py-2.5 px-3 text-right font-semibold">Typical DF Range</th>
                     <th className="py-2.5 px-3 text-right font-semibold">Default DF</th>
                     <th className="py-2.5 px-3 text-right font-semibold">Default PF</th>
                     <th className="py-2.5 pl-3 font-semibold">Notes</th>
@@ -195,7 +195,7 @@ export function ReferenceLibraryPage() {
                     <th className="py-2.5 pr-3 font-semibold">Building Type</th>
                     <th className="py-2.5 px-3 text-right font-semibold">Default DF</th>
                     <th className="py-2.5 px-3 font-semibold">Typical Density</th>
-                    <th className="py-2.5 pl-3 font-semibold">BNBC Design Notes</th>
+                    <th className="py-2.5 pl-3 font-semibold">Design Notes</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -251,10 +251,10 @@ export function ReferenceLibraryPage() {
           <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
             <div>
               <h2 className="text-base font-bold text-[#0B1F3A] dark:text-white">
-                BNBC 2020 Wiring, Protection & Commissioning Testing Checklist
+                Wiring, Protection &amp; Commissioning Testing Checklist
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Essential field rules from BNBC 2020 Part 8 Ch. 1 (Bangladesh Gazette, 11 Feb 2021) — verify final design with original code.
+                Typical practice &amp; IEC 60364 field guidelines — verify project requirements from BNBC 2020 Part 8 Ch. 1 / official source.
               </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -283,9 +283,12 @@ export function ReferenceLibraryPage() {
 
       {activeTab === 'cables' && (
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
-          <h2 className="text-base font-bold text-[#0B1F3A] dark:text-white mb-3">
-            BNBC Cable Ampacity & Impedance Table (1.5 – 300 sq.mm Cu & Al)
+          <h2 className="text-base font-bold text-[#0B1F3A] dark:text-white mb-1">
+            Cable Ampacity &amp; Impedance Reference Table (1.5 – 300 sq.mm Cu &amp; Al)
           </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
+            Typical practice (IEC 60364-5-52 reference basis, hot 70°C PVC resistance) — verify final ampacity and R/X values from BRB / BBS / Paradise datasheets &amp; BNBC 2020.
+          </p>
           <div className="overflow-x-auto table-scroll">
             <table className="w-full text-left border-collapse text-xs sm:text-sm font-mono-num">
               <thead>
@@ -394,16 +397,19 @@ export function ReferenceLibraryPage() {
 
       {activeTab === 'lux' && (
         <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
-          <h2 className="text-base font-bold text-[#0B1F3A] dark:text-white mb-3">
-            BNBC 2020 Recommended Interior Illuminance (Lux) Levels
+          <h2 className="text-base font-bold text-[#0B1F3A] dark:text-white mb-1">
+            Recommended Interior Illuminance (Lux) Levels
           </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
+            Typical practice (CIE / EN 12464-1 basis — verify exact task illuminance from BNBC 2020 Part 8 Ch. 1 / official source). Editable in the Lighting Calculator.
+          </p>
           <div className="overflow-x-auto table-scroll">
             <table className="w-full text-left border-collapse text-xs sm:text-sm">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500">
                   <th className="py-2.5 pr-3 font-semibold">Room / Space</th>
-                  <th className="py-2.5 px-3 text-right font-semibold">Recommended Lux</th>
-                  <th className="py-2.5 pl-3 text-right font-semibold">BNBC Range</th>
+                  <th className="py-2.5 px-3 text-right font-semibold">Default Lux</th>
+                  <th className="py-2.5 pl-3 text-right font-semibold">Typical Range</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -429,9 +435,12 @@ export function ReferenceLibraryPage() {
       {activeTab === 'earthing' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
-            <h2 className="text-base font-bold text-[#0B1F3A] dark:text-white mb-3">
-              BNBC Target Earth Resistance Values
+            <h2 className="text-base font-bold text-[#0B1F3A] dark:text-white mb-1">
+              Target Earth Resistance Values (Typical Practice)
             </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
+              Typical Bangladesh utility &amp; IEC/IEEE practice — verify project requirement from BNBC 2020 Part 8 Ch. 1 / official source.
+            </p>
             <div className="space-y-3">
               {EARTHING_TARGETS.map((t) => (
                 <div

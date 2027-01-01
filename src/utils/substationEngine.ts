@@ -1,4 +1,5 @@
 import {
+  STANDARD_GENERATOR_KVA,
   STANDARD_PFI_KVAR,
   STANDARD_TRANSFORMER_KVA,
 } from '../data/bnbcData';
@@ -71,6 +72,7 @@ export interface SubstationDesignInput {
 
   // 2. Transformer Sizing & Parameters
   transformerLoadingLimitPct: number; // e.g., 80% (configurable — never falsely called mandatory BNBC)
+  transformerPfBasis?: 'before_pfi' | 'after_pfi'; // Explicitly disclosed PF basis for kVA sizing (default: before_pfi)
   projectDesignMargin: ProjectDesignMargin; // Optional 1.00 / 1.20 / 1.25 / 1.30 shown SEPARATELY from 80% loading
   manualTransformerKVA: number | null; // null = auto select standard rating
   loadingCriterionSource: string;
@@ -195,10 +197,10 @@ export const DEFAULT_SUBSTATION_INPUT: SubstationDesignInput = {
   busbarSpacingMm: 10,
 
   genRatingMode: 'standby',
-  genStandbyKVA: 500,
-  genPrimeKVA: 450,
+  genStandbyKVA: 0,
+  genPrimeKVA: 0,
   genPF: 0.8,
-  genEssentialLoadKW: 340,
+  genEssentialLoadKW: 0,
   genLargestMotorKW: 22,
   genMotorStarter: 'star_delta',
   genDeratingPct: 5,
@@ -369,11 +371,26 @@ export interface SubstationDesignReport {
   missingDataList: string[];
   warnings: string[];
 
+  // 0. 50 kW Utility LT vs HT Substation Threshold (Bangladesh DISCO practice)
+  substationRequired: boolean;
+  ltSupplyNotice: string | null;
+  utilityApprovalChecklist: {
+    item: string;
+    details: string;
+    status: string;
+  }[];
+
   // 1. Transformer & Load Calculation
   transformer: {
     connectedLoadKW: number;
     demandFactor: number;
     maxDemandKW: number;
+    pfBasis: 'before_pfi' | 'after_pfi';
+    pfUsedForSizing: number;
+    apparentPowerBeforePfiKVA: number;
+    apparentPowerAfterPfiKVA: number;
+    pfBasisDisclosure: string;
+    substitutedKvaFormula: string;
     apparentPowerKVA: number;
     loadingLimitPct: number;
     requiredAtLoadingLimitKVA: number;
@@ -503,6 +520,9 @@ export interface SubstationDesignReport {
     peakFaultPanelKA: number;
     thermalWithstandTimeS: number;
     governingLtIscKA: number;
+    simpleTransformerIscKA: number;
+    simpleTransformerIscFormula: string;
+    iecVsSimpleDifferenceNote: string;
     htProspectiveIscKA: number | null;
     assumptions: string[];
     missingData: string[];
@@ -557,6 +577,8 @@ export interface SubstationDesignReport {
 
   // 9. Diesel Generator Sizing (Prime vs Standby Strictly Separated!)
   generator: {
+    notConfigured: boolean;
+    autoSizedFromEssentialLoad: boolean;
     intendedMode: GenRatingMode;
     standbyKVA: number;
     primeKVA: number;
@@ -715,10 +737,11 @@ function getCableBaseAmpacity(
 
 function getCableTempDerating(ambientC: number, insulation: CableInsulation): number {
   // IEC 60364-5-52 Table B.52.14 (30°C reference ambient in air; XLPE 90°C, PVC 70°C)
+  // Derating factor is capped at 1.00 so cable ampacity never artificially increases above base It.
   const maxC = insulation === 'XLPE' ? 90 : 70;
   const numerator = Math.max(5, maxC - ambientC);
   const factor = Math.sqrt(numerator / (maxC - 30));
-  return round3(Math.min(1.12, Math.max(0.45, factor)));
+  return round3(Math.min(1.0, Math.max(0.45, factor)));
 }
 
 function getCableInstallDerating(method: CableInstallMethod, core: CableCoreType): number {
@@ -1000,9 +1023,71 @@ export function designSubstation(rawInput: SubstationDesignInput): SubstationDes
   }
 
   // ==========================================================================
+  // 0. 50 kW SUBSTATION THRESHOLD & UTILITY APPROVAL CHECKLIST
+  // ==========================================================================
+  const substationRequired = safeMaxDemandKW > 50;
+  const ltSupplyNotice = !substationRequired && safeMaxDemandKW > 0
+    ? `LT supply — substation normally not required (MD = ${safeMaxDemandKW} kW ≤ 50 kW). Confirm sanctioned load and LT 3-phase service connection rules with DESCO / DPDC / BPDB / BREB / NESCO / WZPDCL (Typical practice — verify from BNBC 2020 / official utility circular).`
+    : null;
+
+  const utilityApprovalChecklist = substationRequired
+    ? [
+        {
+          item: 'HT Metering & TOD Meter',
+          details: `11 kV 3-element TOD bi-directional metering (Class 0.5S/0.2S) approved & sealed by ${input.utilityName}.`,
+          status: 'Required',
+        },
+        {
+          item: 'HT Switchgear (VCB / RMU / LBS)',
+          details: `12 kV ${input.htVcbBreakingKA} kA VCB or ${input.rmuWays}-Way RMU (LBS on ring feeders only, VCB on transformer tee-off).`,
+          status: 'Required',
+        },
+        {
+          item: 'HT & LT CT / PT Selection',
+          details: `Separate HT CT/PT (11 kV/110 V) for billing & protection and LT CT (${vLT} V) for check metering & APFC.`,
+          status: 'Required',
+        },
+        {
+          item: 'Protection Relay Coordination (50/51 & 50N/51N)',
+          details: `Numeric O/C + E/F relay graded with transformer inrush, LT ACB, and upstream ${input.utilityName} feeder.`,
+          status: 'Required',
+        },
+        {
+          item: 'Dedicated Substation Earthing System',
+          details: `Separate neutral, body, panel, generator, and LA earth pits interconnected per IEEE 80 / utility rule; site earth-tester certificate required.`,
+          status: 'Required',
+        },
+        {
+          item: 'Substation Room Clearance & Ventilation',
+          details: `Clear working passage around HT/LT panels & transformer, ventilation louvers/exhaust, cable trench & locked access (verify exact BNBC 2020 Part 8 Ch. 1 / ${input.utilityName} clause).`,
+          status: 'Required',
+        },
+        {
+          item: 'Fire Safety & Oil Containment',
+          details: `Oil soak pit / baffle wall (for ONAN oil-type) or fire-rated enclosure (for dry-type), CO₂/DCP extinguishers, sand buckets, rubber mats & danger boards.`,
+          status: 'Required',
+        },
+      ]
+    : [];
+
+  // ==========================================================================
   // 1. TRANSFORMER SIZING & UNIFIED HT/LT CURRENTS
   // ==========================================================================
-  const apparentPowerKVA = safeMaxDemandKW > 0 ? round2(safeMaxDemandKW / safeInitialPF) : 0;
+  const pfBasis: 'before_pfi' | 'after_pfi' =
+    input.transformerPfBasis === 'after_pfi' ? 'after_pfi' : 'before_pfi';
+  const pfUsedForSizing = pfBasis === 'after_pfi' ? safeTargetPF : safeInitialPF;
+  const apparentPowerBeforePfiKVA =
+    safeMaxDemandKW > 0 ? round2(safeMaxDemandKW / safeInitialPF) : 0;
+  const apparentPowerAfterPfiKVA =
+    safeMaxDemandKW > 0 ? round2(safeMaxDemandKW / safeTargetPF) : 0;
+  const apparentPowerKVA =
+    pfBasis === 'after_pfi' ? apparentPowerAfterPfiKVA : apparentPowerBeforePfiKVA;
+
+  const pfBasisDisclosure =
+    pfBasis === 'before_pfi'
+      ? `Transformer kVA is sized using PF BEFORE PFI (PF₁ = ${safeInitialPF} → ${apparentPowerBeforePfiKVA} kVA) so the transformer remains safe if the APFC capacitor bank is offline. Post-PFI apparent demand (PF₂ = ${safeTargetPF}) is ${apparentPowerAfterPfiKVA} kVA.`
+      : `Transformer kVA is sized using PF AFTER PFI (PF₂ = ${safeTargetPF} → ${apparentPowerAfterPfiKVA} kVA). Note: if APFC fails/trips, pre-PFI demand at PF₁ = ${safeInitialPF} rises to ${apparentPowerBeforePfiKVA} kVA.`;
+
   const loadingFraction = safeLoadingLimitPct / 100;
   const requiredAtLoadingLimitKVA = round2(apparentPowerKVA / loadingFraction);
   const requiredWithProjectMarginKVA = round2(apparentPowerKVA * input.projectDesignMargin);
@@ -1023,9 +1108,11 @@ export function designSubstation(rawInput: SubstationDesignInput): SubstationDes
     input.manualTransformerKVA > 0;
   const selectedKVA = isManualTx ? input.manualTransformerKVA! : autoSelectedKVA;
 
+  const substitutedKvaFormula = `S_MD = P_MD / PF_${pfBasis === 'before_pfi' ? '1' : '2'} = ${safeMaxDemandKW} / ${pfUsedForSizing} = ${apparentPowerKVA} kVA → Required @ ${safeLoadingLimitPct}% = ${apparentPowerKVA} / ${loadingFraction} = ${requiredAtLoadingLimitKVA} kVA → Selected = ${selectedKVA} kVA`;
+
   const actualLoadingPct = selectedKVA > 0 ? round2((apparentPowerKVA / selectedKVA) * 100) : 0;
   const spareCapacityKVA = round2(Math.max(0, selectedKVA - apparentPowerKVA));
-  const spareCapacityKW = round2(spareCapacityKVA * safeInitialPF);
+  const spareCapacityKW = round2(spareCapacityKVA * pfUsedForSizing);
   const spareCapacityPct = round2(Math.max(0, 100 - actualLoadingPct));
   const allowableAtLimitKVA = selectedKVA * loadingFraction;
   const futureExpansionBeforeLimitPct =
@@ -1100,6 +1187,16 @@ export function designSubstation(rawInput: SubstationDesignInput): SubstationDes
   // IEC 60909-0 Eq. 55: kappa = 1.02 + 0.98 * exp(-3 * R/X)
   const kappaTerminal = round3(1.02 + 0.98 * Math.exp(-3 * rxRatioTerminal));
   const peakFaultTerminalKA = round2(kappaTerminal * Math.SQRT2 * terminalIscKA);
+
+  // Simple textbook infinite-bus transformer fault formula (for hand verification):
+  // I_sc(simple) = LT FLA / (%Z / 100)
+  const simpleTransformerIscKA = round2(ltFullLoadCurrentA / (safeImpedancePct / 100) / 1000);
+  const simpleTransformerIscFormula = `I_sc(simple) = LT FLA / (%Z / 100) = ${ltFullLoadCurrentA} / (${safeImpedancePct} / 100) = ${round2(
+    ltFullLoadCurrentA / (safeImpedancePct / 100)
+  )} A = ${simpleTransformerIscKA} kA`;
+  const iecVsSimpleDifferenceNote = `IEC 60909 terminal I''k3 (${terminalIscKA} kA) differs from simple infinite-bus I_sc (${simpleTransformerIscKA} kA) because IEC 60909 applies voltage factor c_max = ${cMaxLV}, transformer impedance correction K_T = ${kTFactor}, upstream utility source impedance Z_Q = ${round3(
+    zSrcOhm
+  )} Ω (${upstreamFaultMissing ? 'stiff source' : `${input.upstreamFaultMVA} MVA`}), and running motor fault contribution I''kM = ${motorContributionKA} kA (from ${safeMotorKW} kW motors).`;
 
   // Governing symmetrical fault current used consistently everywhere (thermal withstand, ACB, busbar, cable, earth)
   const governingLtIscKA = terminalIscKA;
@@ -1578,7 +1675,7 @@ export function designSubstation(rawInput: SubstationDesignInput): SubstationDes
   }
 
   // ==========================================================================
-  // 9. STANDBY / PRIME DIESEL GENERATOR SIZING — CRITICAL AUDIT FIX!
+  // 9. STANDBY / PRIME DIESEL GENERATOR SIZING — DYNAMIC & NEVER STUCK AT 500kVA
   // ==========================================================================
   const safeGenPF =
     Number.isFinite(input.genPF) && input.genPF >= 0.5 && input.genPF <= 1.0 ? input.genPF : 0.8;
@@ -1589,23 +1686,47 @@ export function designSubstation(rawInput: SubstationDesignInput): SubstationDes
   const derateFactor = 1 - safeDeratingPct / 100;
   const safeEssKW = Math.max(0, Number.isFinite(input.genEssentialLoadKW) ? input.genEssentialLoadKW : 0);
 
+  const manualGenEntered = input.genStandbyKVA > 0 || input.genPrimeKVA > 0;
+  const genNotConfigured = !manualGenEntered && safeEssKW <= 0;
+  const autoSizedFromEssentialLoad = !manualGenEntered && safeEssKW > 0;
+
+  let effectiveStandbyKVA = input.genStandbyKVA;
+  let effectivePrimeKVA = input.genPrimeKVA;
+
+  if (autoSizedFromEssentialLoad) {
+    // Auto-size standby & prime from essential load kW (85% standby / 80% prime target, ISO 8528 ~1.1× ratio)
+    const reqPrimeKVA = safeEssKW / Math.max(0.1, safeGenPF * derateFactor * 0.8);
+    const reqStandbyKVA = safeEssKW / Math.max(0.1, safeGenPF * derateFactor * 0.9);
+    effectivePrimeKVA = nextStandardRating(Math.max(10, reqPrimeKVA), STANDARD_GENERATOR_KVA);
+    effectiveStandbyKVA = nextStandardRating(
+      Math.max(effectivePrimeKVA, reqStandbyKVA * 1.1),
+      STANDARD_GENERATOR_KVA
+    );
+  } else if (manualGenEntered) {
+    if (effectiveStandbyKVA > 0 && effectivePrimeKVA <= 0) {
+      effectivePrimeKVA = round2(effectiveStandbyKVA * 0.9);
+    } else if (effectivePrimeKVA > 0 && effectiveStandbyKVA <= 0) {
+      effectiveStandbyKVA = round2(effectivePrimeKVA * 1.1);
+    }
+  }
+
   // Standby Rating (Emergency Standby Power - ESP)
-  const standbyRatedKW = round2(input.genStandbyKVA * safeGenPF);
+  const standbyRatedKW = round2(effectiveStandbyKVA * safeGenPF);
   const standbyDeratedKW = round2(standbyRatedKW * derateFactor);
   const standbyLoadingNameplatePct =
     standbyRatedKW > 0 ? round2((safeEssKW / standbyRatedKW) * 100) : 0;
   const standbyLoadingDeratedPct =
     standbyDeratedKW > 0 ? round2((safeEssKW / standbyDeratedKW) * 100) : 0;
-  const standbyCurrentA = round2((input.genStandbyKVA * 1000) / (SQRT3 * vLT));
+  const standbyCurrentA = round2((effectiveStandbyKVA * 1000) / (SQRT3 * vLT));
 
   // Prime Rating (Prime Running Power - PRP) — ALWAYS calculated & shown separately!
-  const primeRatedKW = round2(input.genPrimeKVA * safeGenPF);
+  const primeRatedKW = round2(effectivePrimeKVA * safeGenPF);
   const primeDeratedKW = round2(primeRatedKW * derateFactor);
   const primeLoadingNameplatePct =
     primeRatedKW > 0 ? round2((safeEssKW / primeRatedKW) * 100) : 0;
   const primeLoadingDeratedPct =
     primeDeratedKW > 0 ? round2((safeEssKW / primeDeratedKW) * 100) : 0;
-  const primeCurrentA = round2((input.genPrimeKVA * 1000) / (SQRT3 * vLT));
+  const primeCurrentA = round2((effectivePrimeKVA * 1000) / (SQRT3 * vLT));
 
   // Motor Starting, Transient Voltage Dip & First Step Load Pickup
   const starterMap: Record<GenMotorStarter, { mult: number; label: string }> = {
@@ -1626,12 +1747,12 @@ export function designSubstation(rawInput: SubstationDesignInput): SubstationDes
       : 0.15;
 
   const estimatedVDropOnPrimePct =
-    input.genPrimeKVA > 0
-      ? round2(((motorStartingKVA * xdDoublePrime) / (input.genPrimeKVA + motorStartingKVA * xdDoublePrime)) * 100)
+    effectivePrimeKVA > 0
+      ? round2(((motorStartingKVA * xdDoublePrime) / (effectivePrimeKVA + motorStartingKVA * xdDoublePrime)) * 100)
       : 0;
   const estimatedVDropOnStandbyPct =
-    input.genStandbyKVA > 0
-      ? round2(((motorStartingKVA * xdDoublePrime) / (input.genStandbyKVA + motorStartingKVA * xdDoublePrime)) * 100)
+    effectiveStandbyKVA > 0
+      ? round2(((motorStartingKVA * xdDoublePrime) / (effectiveStandbyKVA + motorStartingKVA * xdDoublePrime)) * 100)
       : 0;
 
   const firstStepPct = Math.min(100, Math.max(10, input.genFirstStepLoadPct || 55));
@@ -1656,17 +1777,18 @@ export function designSubstation(rawInput: SubstationDesignInput): SubstationDes
   const genAcbIr = round2(Math.min(genAcbFrame, Math.ceil(governingGenCurrentA / 10) * 10));
   const atsRatingA = nextStandardRating(
     Math.max(ltFullLoadCurrentA, governingGenCurrentA) * 1.15,
-    [250, 400, 630, 800, 1000, 1250, 1600, 2000, 2500, 3200]
+    [100, 125, 160, 200, 250, 400, 630, 800, 1000, 1250, 1600, 2000, 2500, 3200]
   );
 
   let genStatus: EngineeringStatus = 'REQUIRES ENGINEER VERIFICATION';
   let genSuitabilitySummary = '';
   let genOneLineReason = '';
 
-  if (input.genStandbyKVA <= 0 || input.genPrimeKVA <= 0) {
+  if (genNotConfigured) {
     genStatus = 'DATA REQUIRED';
-    genSuitabilitySummary = 'Enter both Standby kVA and Prime kVA ratings from generator manufacturer datasheet.';
-    genOneLineReason = 'Standby and/or Prime kVA rating is missing.';
+    genSuitabilitySummary =
+      'Generator essential load not entered — enter Essential Load (kW) in the "APFC, Busbar & Gen" tab to auto-size the generator, or enter Standby/Prime kVA ratings manually.';
+    genOneLineReason = 'Essential load not entered — enter essential load kW to size generator.';
   } else if (!suitableForEmergencyStandby || (input.genRatingMode === 'prime' && primeLoadingDeratedPct > 100)) {
     genStatus = 'FAIL';
     genSuitabilitySummary = `UNSUITABLE: Essential load (${safeEssKW} kW) exceeds derated ${input.genRatingMode === 'prime' ? `Prime (${primeDeratedKW} kW)` : `Standby (${standbyDeratedKW} kW)`} capacity or motor-start dip (${estimatedVDropOnStandbyPct}%) exceeds 20%. Upsize generator or shed non-essential loads.`;
@@ -1674,15 +1796,15 @@ export function designSubstation(rawInput: SubstationDesignInput): SubstationDes
     warnings.push(genSuitabilitySummary);
   } else if (!suitableForContinuousPrime) {
     genStatus = 'WARNING';
-    genSuitabilitySummary = `EMERGENCY STANDBY ONLY (NOT SUITABLE FOR CONTINUOUS PRIME): On Prime rating (${input.genPrimeKVA} kVA = ${primeRatedKW} kW, ${primeDeratedKW} kW derated after ${safeDeratingPct}%), ${safeEssKW} kW is ${primeLoadingDeratedPct}% loaded (>80% continuous guideline). On Emergency Standby (${input.genStandbyKVA} kVA = ${standbyRatedKW} kW, ${standbyDeratedKW} kW derated), loading is ${standbyLoadingDeratedPct}%. Upsize to ≥ ${nextStandardRating(safeEssKW / (safeGenPF * derateFactor * 0.8), [100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 625, 650, 750, 800, 1000, 1250, 1500])} kVA Prime for continuous prime operation or shed non-essential HVAC on backup.`;
+    genSuitabilitySummary = `EMERGENCY STANDBY ONLY (NOT SUITABLE FOR CONTINUOUS PRIME): On Prime rating (${effectivePrimeKVA} kVA = ${primeRatedKW} kW, ${primeDeratedKW} kW derated after ${safeDeratingPct}%), ${safeEssKW} kW is ${primeLoadingDeratedPct}% loaded (>80% continuous guideline). On Emergency Standby (${effectiveStandbyKVA} kVA = ${standbyRatedKW} kW, ${standbyDeratedKW} kW derated), loading is ${standbyLoadingDeratedPct}%. Upsize to ≥ ${nextStandardRating(safeEssKW / (safeGenPF * derateFactor * 0.8), STANDARD_GENERATOR_KVA)} kVA Prime for continuous prime operation or shed non-essential HVAC on backup.`;
     genOneLineReason = `Prime ${primeLoadingDeratedPct}% (${primeDeratedKW} kW derated — unsuitable for continuous Prime) · Standby ${standbyLoadingDeratedPct}% (${standbyDeratedKW} kW derated).`;
     warnings.push(
       `Generator Prime loading is ${primeLoadingDeratedPct}% (${safeEssKW} kW / ${primeDeratedKW} kW derated) — suitable for Emergency Standby (${standbyLoadingDeratedPct}%) ONLY, NOT continuous Prime!`
     );
   } else {
     genStatus = 'REQUIRES ENGINEER VERIFICATION';
-    genSuitabilitySummary = `Suitable for BOTH Continuous Prime (${primeLoadingDeratedPct}% of ${primeDeratedKW} kW derated) and Emergency Standby (${standbyLoadingDeratedPct}% of ${standbyDeratedKW} kW derated), with ${estimatedVDropOnPrimePct}% motor-start dip. Verify manufacturer generator decrement curve and alternator thermal withstand.`;
-    genOneLineReason = `Prime ${primeLoadingDeratedPct}% (≤80%) · Standby ${standbyLoadingDeratedPct}% · Motor dip ${estimatedVDropOnPrimePct}% — verify datasheet.`;
+    genSuitabilitySummary = `${autoSizedFromEssentialLoad ? 'Auto-sized from essential load: ' : ''}Suitable for BOTH Continuous Prime (${effectivePrimeKVA} kVA, ${primeLoadingDeratedPct}% of ${primeDeratedKW} kW derated) and Emergency Standby (${effectiveStandbyKVA} kVA, ${standbyLoadingDeratedPct}% of ${standbyDeratedKW} kW derated), with ${estimatedVDropOnPrimePct}% motor-start dip. Verify manufacturer generator decrement curve and alternator thermal withstand.`;
+    genOneLineReason = `${autoSizedFromEssentialLoad ? 'Auto-sized · ' : ''}Standby ${effectiveStandbyKVA} kVA (${standbyLoadingDeratedPct}%) · Prime ${effectivePrimeKVA} kVA (${primeLoadingDeratedPct}%) · Dip ${estimatedVDropOnPrimePct}%.`;
   }
 
   // ==========================================================================
@@ -2053,8 +2175,12 @@ export function designSubstation(rawInput: SubstationDesignInput): SubstationDes
       id: 'generator',
       num: '8',
       title: 'Diesel Generator Sizing (Prime vs Standby)',
-      mainResult: `Standby ${input.genStandbyKVA} kVA (${standbyLoadingDeratedPct}%) · Prime ${input.genPrimeKVA} kVA (${primeLoadingDeratedPct}%)`,
-      importantRating: `ATS ${atsRatingA} A · Motor Dip ${estimatedVDropOnPrimePct}%`,
+      mainResult: genNotConfigured
+        ? 'Not Configured — Enter Essential Load (kW)'
+        : `Standby ${effectiveStandbyKVA} kVA (${standbyLoadingDeratedPct}%) · Prime ${effectivePrimeKVA} kVA (${primeLoadingDeratedPct}%)`,
+      importantRating: genNotConfigured
+        ? 'Awaiting essential load kW or manual kVA'
+        : `ATS ${atsRatingA} A · Motor Dip ${estimatedVDropOnPrimePct}%`,
       status: genStatus,
       classification: 'Preliminary Recommendation',
       oneLineReason: genOneLineReason,
@@ -2099,54 +2225,66 @@ export function designSubstation(rawInput: SubstationDesignInput): SubstationDes
       formula: 'S_MD = P_MD / PF₁  |  S_limit = S_MD / (Limit%/100)  |  I_FL = (kVA × 1000) / (√3 × V)',
       inputValues: `P_MD = ${safeMaxDemandKW} kW, PF₁ = ${safeInitialPF}, Limit = ${safeLoadingLimitPct}%, Project Margin = ${input.projectDesignMargin}×, V_HT = ${safeHtKV} kV, V_LT = ${vLT} V`,
       steps: [
-        `Apparent Maximum Demand S_MD = ${safeMaxDemandKW} / ${safeInitialPF} = ${apparentPowerKVA} kVA`,
+        `PF Sizing Basis (${pfBasis === 'before_pfi' ? 'Before PFI' : 'After PFI'}): ${substitutedKvaFormula}`,
+        `Pre-PFI Demand (PF₁=${safeInitialPF}) = ${apparentPowerBeforePfiKVA} kVA · Post-PFI Demand (PF₂=${safeTargetPF}) = ${apparentPowerAfterPfiKVA} kVA`,
         `Required Capacity @ ${safeLoadingLimitPct}% loading limit = ${apparentPowerKVA} / ${loadingFraction} = ${requiredAtLoadingLimitKVA} kVA`,
         `Optional Project Design Margins (separate from loading limit): 1.20× = ${marginComparison[0].requiredKVA} kVA · 1.25× = ${marginComparison[1].requiredKVA} kVA · 1.30× = ${marginComparison[2].requiredKVA} kVA`,
         `Selected Standard Transformer = ${selectedKVA} kVA → Actual Loading = ${actualLoadingPct}%, Spare = ${spareCapacityKVA} kVA (${spareCapacityKW} kW)`,
-        `HT Currents (${safeHtKV} kV): FLC = ${htFullLoadCurrentA} A | Actual Operating = ${htActualLoadCurrentA} A`,
-        `LT Currents (${vLT} V unified): FLC = ${ltFullLoadCurrentA} A | Actual Operating = ${ltActualLoadCurrentA} A`,
+        `HT Currents (${safeHtKV} kV): FLC = (${selectedKVA}×1000)/(√3×${vHT}) = ${htFullLoadCurrentA} A | Actual = ${htActualLoadCurrentA} A`,
+        `LT Currents (${vLT} V unified): FLC = (${selectedKVA}×1000)/(√3×${vLT}) = ${ltFullLoadCurrentA} A | Actual = ${ltActualLoadCurrentA} A`,
       ],
       finalResult: `${selectedKVA} kVA (${actualLoadingPct}% loaded)`,
       unit: 'kVA',
       selectedStandardRating: `${selectedKVA} kVA, ${safeHtKV}kV/${vLT}V, ${input.vectorGroup}, ${input.transformerCooling}, Z=${safeImpedancePct}%`,
       classification: 'Preliminary Recommendation',
       status: txStatus,
-      engineeringNotes: `${input.loadingCriterionSource}. 400V and 415V are kept strictly separate.`,
+      engineeringNotes: `${pfBasisDisclosure} ${input.loadingCriterionSource}.`,
     },
     {
       id: 'calc_sc',
-      title: `2. IEC 60909 Short-Circuit Study (${vLT} V)`,
-      formula: "I''k3 = (c_max × V_LT) / (√3 × |Z_Q + K_T·Z_T + Z_cable|) + I''kM  |  i_p = κ · √2 · I''k3",
-      inputValues: `c_max = ${cMaxLV}, K_T = ${kTFactor}, %Z = ${safeImpedancePct}%, Upstream = ${upstreamFaultMissing ? 'DATA REQUIRED' : `${input.upstreamFaultMVA} MVA`}, Cable = ${safeCableLengthM} m, Motors = ${safeMotorKW} kW`,
+      title: `2. Short-Circuit Study — Simple Formula & IEC 60909 (${vLT} V)`,
+      formula: "I_sc(simple) = LT FLA / (%Z/100)  |  I''k3(IEC 60909) = (c_max × V_LT) / (√3 × |Z_Q + K_T·Z_T + Z_cable|) + I''kM",
+      inputValues: `LT FLA = ${ltFullLoadCurrentA} A, %Z = ${safeImpedancePct}%, c_max = ${cMaxLV}, K_T = ${kTFactor}, Upstream = ${upstreamFaultMissing ? 'DATA REQUIRED' : `${input.upstreamFaultMVA} MVA`}, Cable = ${safeCableLengthM} m, Motors = ${safeMotorKW} kW`,
       steps: [
-        `Source Impedance referred to ${vLT}V: Z_Q = ${round3(zSrcOhm)} Ω (${upstreamFaultMissing ? 'STIFF ASSUMPTION — DATA REQUIRED' : `${input.upstreamFaultMVA} MVA`})`,
-        `Corrected Transformer Impedance: K_T·Z_T = ${kTFactor} × ${round3(zTxRawOhm)} = ${round3(zTxOhm)} Ω (X/R = ${txXrRatio})`,
-        `Terminal Fault (without motors) = ${terminalIscWithoutMotorKA} kA + Motor Contribution (${motorContributionKA} kA) = ${terminalIscKA} kA`,
-        `Panel-End Fault (incl. ${safeCableLengthM} m LT cable Z = ${round3(Math.hypot(rCable20Parallel, xCableParallel))} Ω) = ${panelEndIscKA} kA`,
+        `Simple Infinite-Bus Transformer Fault: ${simpleTransformerIscFormula}`,
+        `IEC 60909 Source Impedance referred to ${vLT}V: Z_Q = ${round3(zSrcOhm)} Ω (${upstreamFaultMissing ? 'STIFF ASSUMPTION — DATA REQUIRED' : `${input.upstreamFaultMVA} MVA`})`,
+        `IEC 60909 Corrected Transformer Impedance: K_T·Z_T = ${kTFactor} × ${round3(zTxRawOhm)} = ${round3(zTxOhm)} Ω (X/R = ${txXrRatio})`,
+        `IEC 60909 Terminal Fault = ${terminalIscWithoutMotorKA} kA + Motor Contribution (${motorContributionKA} kA) = ${terminalIscKA} kA`,
+        `IEC 60909 Panel-End Fault (incl. ${safeCableLengthM} m LT cable Z = ${round3(Math.hypot(rCable20Parallel, xCableParallel))} Ω) = ${panelEndIscKA} kA`,
         `IEC 60909 Peak Factor κ = 1.02 + 0.98·e^(-3×${rxRatioTerminal}) = ${kappaTerminal} → Peak ip = ${peakFaultTerminalKA} kA`,
       ],
-      finalResult: `Terminal ${terminalIscKA} kA · Panel ${panelEndIscKA} kA · Peak ${peakFaultTerminalKA} kA`,
+      finalResult: `Simple ${simpleTransformerIscKA} kA · IEC 60909 ${terminalIscKA} kA · Peak ${peakFaultTerminalKA} kA`,
       unit: 'kA',
       selectedStandardRating: `LT ACB ${acbBreakingKA} kA · HT VCB ${input.htVcbBreakingKA} kA`,
       classification: 'Engineering Assumption',
       status: scStatus,
-      engineeringNotes: 'Single consistent IEC 60909 model applied across ACB, Busbar, Cable, and Earthing checks.',
+      engineeringNotes: iecVsSimpleDifferenceNote,
     },
     {
       id: 'calc_gen',
       title: '3. Diesel Generator Prime vs Standby Audit',
       formula: 'P_rated = kVA × PF  |  P_derated = P_rated × (1 − Derating%)  |  Loading% = (P_ess / P_derated) × 100',
-      inputValues: `Standby = ${input.genStandbyKVA} kVA, Prime = ${input.genPrimeKVA} kVA, PF = ${safeGenPF}, Essential = ${safeEssKW} kW, Derating = ${safeDeratingPct}%, Largest Motor = ${safeLargestMotorKW} kW (${starterInfo.label})`,
-      steps: [
-        `STANDBY: ${input.genStandbyKVA} × ${safeGenPF} = ${standbyRatedKW} kW → after ${safeDeratingPct}% derating = ${standbyDeratedKW} kW → Loading = ${safeEssKW}/${standbyDeratedKW} = ${standbyLoadingDeratedPct}%`,
-        `PRIME: ${input.genPrimeKVA} × ${safeGenPF} = ${primeRatedKW} kW → after ${safeDeratingPct}% derating = ${primeDeratedKW} kW → Loading = ${safeEssKW}/${primeDeratedKW} = ${primeLoadingDeratedPct}%`,
-        `Largest Motor Starting: I_start = ${motorStartingCurrentA} A (${motorStartingKVA} kVA) → Est. Transient Voltage Dip (Xd''=${xdDoublePrime}) = ${estimatedVDropOnPrimePct}% on Prime / ${estimatedVDropOnStandbyPct}% on Standby`,
-        `Step 1 Pickup (${firstStepPct}% = ${firstStepLoadKW} kW) = ${firstStepPctOfPrime}% of derated Prime (${firstStepAcceptable ? 'Within ≤65% ISO 8528 guideline' : 'Exceeds 65% — add staged ATS load steps'})`,
-        `Verdict: Continuous Prime = ${suitableForContinuousPrime ? 'SUITABLE' : 'UNSUITABLE'} | Emergency Standby = ${suitableForEmergencyStandby ? 'SUITABLE' : 'UNSUITABLE'}`,
-      ],
-      finalResult: `Prime ${primeLoadingDeratedPct}% (${primeDeratedKW} kW) · Standby ${standbyLoadingDeratedPct}% (${standbyDeratedKW} kW)`,
+      inputValues: genNotConfigured
+        ? 'Essential Load = not entered, Standby/Prime kVA = not entered'
+        : `Standby = ${effectiveStandbyKVA} kVA${autoSizedFromEssentialLoad ? ' (auto)' : ''}, Prime = ${effectivePrimeKVA} kVA${autoSizedFromEssentialLoad ? ' (auto)' : ''}, PF = ${safeGenPF}, Essential = ${safeEssKW} kW, Derating = ${safeDeratingPct}%, Largest Motor = ${safeLargestMotorKW} kW (${starterInfo.label})`,
+      steps: genNotConfigured
+        ? [
+            'Generator essential load (kW) has not been entered yet — enter essential load kW to auto-size from standard kVA ratings, or enter Standby & Prime kVA manually.',
+          ]
+        : [
+            `STANDBY: ${effectiveStandbyKVA} × ${safeGenPF} = ${standbyRatedKW} kW → after ${safeDeratingPct}% derating = ${standbyDeratedKW} kW → Loading = ${safeEssKW}/${standbyDeratedKW} = ${standbyLoadingDeratedPct}%`,
+            `PRIME: ${effectivePrimeKVA} × ${safeGenPF} = ${primeRatedKW} kW → after ${safeDeratingPct}% derating = ${primeDeratedKW} kW → Loading = ${safeEssKW}/${primeDeratedKW} = ${primeLoadingDeratedPct}%`,
+            `Largest Motor Starting: I_start = ${motorStartingCurrentA} A (${motorStartingKVA} kVA) → Est. Transient Voltage Dip (Xd''=${xdDoublePrime}) = ${estimatedVDropOnPrimePct}% on Prime / ${estimatedVDropOnStandbyPct}% on Standby`,
+            `Step 1 Pickup (${firstStepPct}% = ${firstStepLoadKW} kW) = ${firstStepPctOfPrime}% of derated Prime (${firstStepAcceptable ? 'Within ≤65% ISO 8528 guideline' : 'Exceeds 65% — add staged ATS load steps'})`,
+            `Verdict: Continuous Prime = ${suitableForContinuousPrime ? 'SUITABLE' : 'UNSUITABLE'} | Emergency Standby = ${suitableForEmergencyStandby ? 'SUITABLE' : 'UNSUITABLE'}`,
+          ],
+      finalResult: genNotConfigured
+        ? 'Enter Essential Load (kW)'
+        : `Prime ${primeLoadingDeratedPct}% (${primeDeratedKW} kW) · Standby ${standbyLoadingDeratedPct}% (${standbyDeratedKW} kW)`,
       unit: '%',
-      selectedStandardRating: `${input.genStandbyKVA} kVA Standby / ${input.genPrimeKVA} kVA Prime · ${atsRatingA} A ATS`,
+      selectedStandardRating: genNotConfigured
+        ? 'Not configured'
+        : `${effectiveStandbyKVA} kVA Standby / ${effectivePrimeKVA} kVA Prime · ${atsRatingA} A ATS`,
       classification: 'Preliminary Recommendation',
       status: genStatus,
       engineeringNotes: genSuitabilitySummary,
@@ -2226,10 +2364,19 @@ export function designSubstation(rawInput: SubstationDesignInput): SubstationDes
     validationIssues,
     missingDataList,
     warnings,
+    substationRequired,
+    ltSupplyNotice,
+    utilityApprovalChecklist,
     transformer: {
       connectedLoadKW: input.connectedLoadKW,
       demandFactor: input.demandFactor,
       maxDemandKW: safeMaxDemandKW,
+      pfBasis,
+      pfUsedForSizing,
+      apparentPowerBeforePfiKVA,
+      apparentPowerAfterPfiKVA,
+      pfBasisDisclosure,
+      substitutedKvaFormula,
       apparentPowerKVA,
       loadingLimitPct: safeLoadingLimitPct,
       requiredAtLoadingLimitKVA,
@@ -2321,6 +2468,9 @@ export function designSubstation(rawInput: SubstationDesignInput): SubstationDes
       peakFaultPanelKA,
       thermalWithstandTimeS: safeFaultTimeS,
       governingLtIscKA,
+      simpleTransformerIscKA,
+      simpleTransformerIscFormula,
+      iecVsSimpleDifferenceNote,
       htProspectiveIscKA,
       assumptions: [
         `IEC 60909-0 voltage factor c_max = ${cMaxLV} (LV ${vLT} V), c_max_HV = ${cMaxHV} (MV ${safeHtKV} kV).`,
@@ -2379,9 +2529,11 @@ export function designSubstation(rawInput: SubstationDesignInput): SubstationDes
       oneLineReason: `${selectedBusbar.material} ${selectedBusbar.configuration} → ${selectedBusbar.verifiedContinuousAmpacityA} A derated (IEC 61439 type test required).`,
     },
     generator: {
+      notConfigured: genNotConfigured,
+      autoSizedFromEssentialLoad,
       intendedMode: input.genRatingMode,
-      standbyKVA: input.genStandbyKVA,
-      primeKVA: input.genPrimeKVA,
+      standbyKVA: effectiveStandbyKVA,
+      primeKVA: effectivePrimeKVA,
       genPF: safeGenPF,
       deratingPct: safeDeratingPct,
       essentialLoadKW: safeEssKW,

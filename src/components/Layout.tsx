@@ -140,10 +140,10 @@ export function Layout({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-x-clip">
       {/* Sticky Top Header */}
       <header className="no-print sticky top-0 z-30 h-14 md:h-16 bg-[#0B1F3A] text-white border-b border-white/10">
-        <div className="max-w-[1440px] mx-auto h-full px-3 sm:px-5 flex items-center justify-between gap-2.5 md:gap-4">
+        <div className="max-w-[1440px] mx-auto h-full px-3 sm:px-5 flex items-center justify-between gap-2 md:gap-3 xl:gap-4">
           {/* Brand Wordmark */}
           <button
             type="button"
@@ -155,7 +155,7 @@ export function Layout({
           </button>
 
           {/* Desktop Top Nav Links (Dedicated Substation + Industrial Automation Dropdown) */}
-          <nav aria-label="Main Navigation" className="hidden lg:flex items-center gap-3.5 xl:gap-5 shrink-0">
+          <nav aria-label="Main Navigation" className="hidden lg:flex items-center gap-2.5 xl:gap-4 shrink-0">
             {TOP_NAV_LINKS.map((link) => {
               const active =
                 currentPage === link.id || (link.id === 'calculators' && isOtherCalcPage);
@@ -165,7 +165,7 @@ export function Layout({
                   key={link.id}
                   type="button"
                   onClick={() => handleNav(link.id)}
-                  className={`py-1 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 border-b-2 ${
+                  className={`py-1 text-xs xl:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1 border-b-2 ${
                     active
                       ? 'text-amber-400 border-amber-400'
                       : isSubstationLink
@@ -186,14 +186,15 @@ export function Layout({
                 aria-expanded={topAutomationOpen}
                 aria-haspopup="menu"
                 onClick={() => setTopAutomationOpen((prev) => !prev)}
-                className={`py-1 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 border-b-2 ${
+                className={`py-1 text-xs xl:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1 border-b-2 ${
                   currentPage === 'automation' || topAutomationOpen
                     ? 'text-amber-400 border-amber-400'
                     : 'text-amber-200 border-transparent hover:text-amber-300 hover:border-amber-300/60'
                 }`}
               >
                 <Cpu className="w-3.5 h-3.5 shrink-0" />
-                <span>Industrial Automation</span>
+                <span className="xl:hidden">Automation</span>
+                <span className="hidden xl:inline">Industrial Automation</span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 shrink-0 transition-transform ${
                     topAutomationOpen ? 'rotate-180' : ''
@@ -252,7 +253,7 @@ export function Layout({
           </nav>
 
           {/* Global Calculator Search (Desktop / Tablet inline) */}
-          <div className="hidden md:block relative flex-1 max-w-xs lg:max-w-[260px] xl:max-w-xs">
+          <div className="hidden md:block relative flex-1 min-w-[130px] max-w-[200px] xl:max-w-[240px] 2xl:max-w-xs">
             <Search className="w-4 h-4 text-slate-300 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"

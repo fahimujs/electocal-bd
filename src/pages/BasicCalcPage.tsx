@@ -12,6 +12,7 @@ interface BasicCalcPageProps {
   onToggleFavourite: (id: PageId) => void;
   onSaveProject: (entry: SavedCalculation) => void;
   onRecordHistory: (entry: SavedCalculation) => void;
+  onNavigate?: (page: PageId) => void;
 }
 
 interface SubToolMeta {
@@ -131,10 +132,11 @@ export function BasicCalcPage({
   onToggleFavourite,
   onSaveProject,
   onRecordHistory,
+  onNavigate,
 }: BasicCalcPageProps) {
   const [activeMode, setActiveMode] = useState<BasicCalcMode>('watt_to_amp');
   const [phase, setPhase] = useState<PhaseType>('1-phase');
-  const [voltagePreset, setVoltagePreset] = useState<'230' | '415' | '400' | 'custom'>('230');
+  const [voltagePreset, setVoltagePreset] = useState<'230' | '400' | '415' | 'custom'>('230');
   const [voltage, setVoltage] = useState<string>('230');
   const [pf, setPf] = useState<string>('0.85');
   const [val1, setVal1] = useState<string>('');
@@ -142,17 +144,27 @@ export function BasicCalcPage({
   const [val3, setVal3] = useState<string>('30');
   const [conductor, setConductor] = useState<ConductorType>('Cu');
   const [ohmSolveFor, setOhmSolveFor] = useState<'V' | 'I' | 'R'>('I');
+  const [vdLimitPercent, setVdLimitPercent] = useState<number>(2.5);
+  const [vdTempBasis, setVdTempBasis] = useState<'cold_20c' | 'hot_70c_pvc' | 'hot_90c_xlpe'>('cold_20c');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [result, setResult] = useState<BasicCalcOutput | null>(null);
 
   const currentTool = BASIC_TOOLS.find((t) => t.id === activeMode) ?? BASIC_TOOLS[0];
+  const hideSupplyControls =
+    activeMode === 'kwh_unit' || activeMode === 'ohms_law' || activeMode === 'wire_resistance';
+
+  const ohmLabel1 =
+    ohmSolveFor === 'V' ? 'Current I (Amps)' : 'Voltage V (Volts)';
+  const ohmLabel2 =
+    ohmSolveFor === 'R' ? 'Current I (Amps)' : 'Resistance R (Ohms Ω)';
 
   const selectTool = (tool: SubToolMeta) => {
     setActiveMode(tool.id);
     setPhase(tool.defaultPhase);
-    setVoltagePreset(tool.defaultPhase === '3-phase' ? '415' : '230');
-    setVoltage(tool.defaultPhase === '3-phase' ? '415' : '230');
-    setPf('0.85');
+    const defaultV = tool.defaultPhase === '3-phase' ? '400' : '230';
+    setVoltagePreset(defaultV);
+    setVoltage(defaultV);
+    setPf(tool.id === 'voltage_drop' ? '1.0' : '0.85');
     setVal1('');
     setVal2(tool.example.v2 ?? '');
     setVal3(tool.example.v3 ?? '');
@@ -163,7 +175,7 @@ export function BasicCalcPage({
   const handlePhaseChange = (nextPhase: PhaseType) => {
     setPhase(nextPhase);
     if (voltagePreset !== 'custom') {
-      const nextV = nextPhase === '3-phase' ? '415' : '230';
+      const nextV = nextPhase === '3-phase' ? '400' : '230';
       setVoltagePreset(nextV);
       setVoltage(nextV);
     }
@@ -171,29 +183,36 @@ export function BasicCalcPage({
 
   const handleCalculate = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    const vNum = parseFloat(voltage);
-    const pfNum = parseFloat(pf);
+    const vNum = hideSupplyControls ? 230 : parseFloat(voltage);
+    const pfNum = hideSupplyControls ? 0.85 : parseFloat(pf);
     const n1 = parseFloat(val1);
     const n2 = currentTool.val2Label ? parseFloat(val2) : 1;
     const n3 = currentTool.val3Label ? parseFloat(val3) : 1;
+    const label1 = activeMode === 'ohms_law' ? ohmLabel1 : currentTool.val1Label;
+    const label2 = activeMode === 'ohms_law' ? ohmLabel2 : currentTool.val2Label;
 
-    if (isNaN(vNum) || vNum <= 0) {
-      setErrorMsg('Enter a valid supply voltage (e.g. 230V or 415V).');
+    if (!hideSupplyControls && (isNaN(vNum) || vNum <= 0)) {
+      setResult(null);
+      setErrorMsg('Enter a valid supply voltage (e.g. 230V 1Φ, 400V 3Φ nominal, or 415V transformer secondary).');
       return;
     }
-    if (isNaN(pfNum) || pfNum <= 0 || pfNum > 1) {
+    if (!hideSupplyControls && (isNaN(pfNum) || pfNum <= 0 || pfNum > 1)) {
+      setResult(null);
       setErrorMsg('Power factor (PF) must be between 0.01 and 1.00.');
       return;
     }
     if (isNaN(n1) || n1 <= 0) {
-      setErrorMsg(`Enter a valid positive value for "${currentTool.val1Label}".`);
+      setResult(null);
+      setErrorMsg(`Enter a valid positive value for "${label1}".`);
       return;
     }
-    if (currentTool.val2Label && (isNaN(n2) || n2 <= 0)) {
-      setErrorMsg(`Enter a valid positive value for "${currentTool.val2Label}".`);
+    if (label2 && (isNaN(n2) || n2 <= 0)) {
+      setResult(null);
+      setErrorMsg(`Enter a valid positive value for "${label2}".`);
       return;
     }
     if (currentTool.val3Label && (isNaN(n3) || n3 <= 0)) {
+      setResult(null);
       setErrorMsg(`Enter a valid positive value for "${currentTool.val3Label}".`);
       return;
     }
@@ -213,6 +232,8 @@ export function BasicCalcPage({
       value3: n3,
       conductor,
       ohmSolveFor,
+      vdLimitPercent,
+      vdTempBasis,
     });
     setResult(out);
 
@@ -222,9 +243,9 @@ export function BasicCalcPage({
       calculatorId: 'basic',
       calculatorTitle: `Basic: ${currentTool.title}`,
       createdAt: new Date().toISOString(),
-      summary: `${phase} · ${vNum}V · PF ${pfNum}`,
+      summary: hideSupplyControls ? `${currentTool.title}` : `${phase} · ${vNum}V · PF ${pfNum}`,
       primaryAnswer: out.primaryAnswer,
-      inputs: { mode: activeMode, phase, voltage: vNum, pf: pfNum, val1: n1, val2: n2, val3: n3 },
+      inputs: { mode: activeMode, phase, voltage: vNum, pf: pfNum, val1: n1, val2: n2, val3: n3, vdLimitPercent, vdTempBasis },
       resultSnapshot: {
         formulaUsed: out.formulaUsed,
         steps: out.steps,
@@ -236,17 +257,21 @@ export function BasicCalcPage({
   };
 
   const handleReset = () => {
+    const defaultPhase = currentTool.defaultPhase;
+    const defaultV = defaultPhase === '3-phase' ? '400' : '230';
+    setPhase(defaultPhase);
+    setVoltagePreset(defaultV);
+    setVoltage(defaultV);
+    setPf(activeMode === 'voltage_drop' ? '1.0' : '0.85');
     setVal1('');
     setVal2(activeMode === 'hp_to_amp' ? '0.88' : '');
-    setVal3(activeMode === 'wire_resistance' ? '30' : '');
+    setVal3(activeMode === 'wire_resistance' ? '30' : activeMode === 'voltage_drop' ? '4' : '');
+    setConductor('Cu');
+    setVdLimitPercent(2.5);
+    setVdTempBasis('cold_20c');
     setResult(null);
     setErrorMsg(null);
   };
-
-  const ohmLabel1 =
-    ohmSolveFor === 'V' ? 'Current I (Amps)' : 'Voltage V (Volts)';
-  const ohmLabel2 =
-    ohmSolveFor === 'R' ? 'Current I (Amps)' : 'Resistance R (Ohms Ω)';
 
   // Live stacked scientific-calculator fraction display (updates as user types!)
   const liveEquation = (() => {
@@ -468,85 +493,92 @@ export function BasicCalcPage({
           </div>
         )}
 
-        {/* Standard Bangladesh Supply Controls (Present on every basic calculator) */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              Phase
-            </label>
-            <div className="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-              {(['1-phase', '3-phase'] as PhaseType[]).map((ph) => (
-                <button
-                  key={ph}
-                  type="button"
-                  onClick={() => handlePhaseChange(ph)}
-                  className={`min-h-[38px] rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                    phase === ph
-                      ? 'bg-[#0B1F3A] text-white dark:bg-amber-500 dark:text-slate-950'
-                      : 'text-slate-600 dark:text-slate-300'
-                  }`}
+        {/* Standard Bangladesh Supply Controls (Hidden on modes where Phase/Voltage/PF do not apply) */}
+        {!hideSupplyControls && (
+          <div className="space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Phase
+                </label>
+                <div className="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+                  {(['1-phase', '3-phase'] as PhaseType[]).map((ph) => (
+                    <button
+                      key={ph}
+                      type="button"
+                      onClick={() => handlePhaseChange(ph)}
+                      className={`min-h-[38px] rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                        phase === ph
+                          ? 'bg-[#0B1F3A] text-white dark:bg-amber-500 dark:text-slate-950'
+                          : 'text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {ph === '1-phase' ? '1-Phase (230V)' : '3-Phase (400V)'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="basic-voltage"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
                 >
-                  {ph === '1-phase' ? '1-Phase (230V)' : '3-Phase (415V)'}
-                </button>
-              ))}
-            </div>
-          </div>
+                  Voltage (V) — 230 / 400 / 415 / Custom
+                </label>
+                <div className="flex gap-1.5">
+                  <select
+                    aria-label="Voltage preset"
+                    value={voltagePreset}
+                    onChange={(e) => {
+                      const val = e.target.value as '230' | '400' | '415' | 'custom';
+                      setVoltagePreset(val);
+                      if (val !== 'custom') setVoltage(val);
+                    }}
+                    className="h-11 px-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100"
+                  >
+                    <option value="230">230V (1Φ)</option>
+                    <option value="400">400V (3Φ Nom.)</option>
+                    <option value="415">415V (Tx Sec.)</option>
+                    <option value="custom">Custom</option>
+                  </select>
+                  <input
+                    id="basic-voltage"
+                    type="number"
+                    value={voltage}
+                    onChange={(e) => {
+                      setVoltagePreset('custom');
+                      setVoltage(e.target.value);
+                    }}
+                    className="flex-1 h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono-num text-slate-900 dark:text-slate-100"
+                  />
+                </div>
+              </div>
 
-          <div>
-            <label
-              htmlFor="basic-voltage"
-              className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
-            >
-              Voltage (V) — 230 / 415 / Custom
-            </label>
-            <div className="flex gap-1.5">
-              <select
-                aria-label="Voltage preset"
-                value={voltagePreset}
-                onChange={(e) => {
-                  const val = e.target.value as '230' | '415' | '400' | 'custom';
-                  setVoltagePreset(val);
-                  if (val !== 'custom') setVoltage(val);
-                }}
-                className="h-11 px-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100"
-              >
-                <option value="230">230V</option>
-                <option value="415">415V</option>
-                <option value="400">400V</option>
-                <option value="custom">Custom</option>
-              </select>
-              <input
-                id="basic-voltage"
-                type="number"
-                value={voltage}
-                onChange={(e) => {
-                  setVoltagePreset('custom');
-                  setVoltage(e.target.value);
-                }}
-                className="flex-1 h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono-num text-slate-900 dark:text-slate-100"
-              />
+              <div>
+                <label
+                  htmlFor="basic-pf"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+                >
+                  Power Factor (PF)
+                </label>
+                <input
+                  id="basic-pf"
+                  type="number"
+                  step="any"
+                  min="0.1"
+                  max="1"
+                  value={pf}
+                  onChange={(e) => setPf(e.target.value)}
+                  className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono-num text-slate-900 dark:text-slate-100"
+                />
+              </div>
             </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Bangladesh Nominal Supply Basis: 230V 1Φ / 400V 3Φ nominal · 415V transformer secondary, 50Hz.
+            </p>
           </div>
-
-          <div>
-            <label
-              htmlFor="basic-pf"
-              className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
-            >
-              Power Factor (PF)
-            </label>
-            <input
-              id="basic-pf"
-              type="number"
-              step="0.01"
-              min="0.1"
-              max="1"
-              value={pf}
-              onChange={(e) => setPf(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono-num text-slate-900 dark:text-slate-100"
-            />
-          </div>
-        </div>
+        )}
 
         {/* Mode-specific controls */}
         {activeMode === 'ohms_law' && (
@@ -676,6 +708,52 @@ export function BasicCalcPage({
               </div>
             </div>
           )}
+
+          {activeMode === 'voltage_drop' && (
+            <>
+              <div>
+                <label
+                  htmlFor="basic-vd-limit"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+                >
+                  Voltage Drop Limit (%)
+                </label>
+                <select
+                  id="basic-vd-limit"
+                  value={vdLimitPercent}
+                  onChange={(e) => setVdLimitPercent(parseFloat(e.target.value) || 2.5)}
+                  className="w-full h-12 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100"
+                >
+                  <option value={2.5}>2.5% — Strict / Typical Practice (verify BNBC 2020)</option>
+                  <option value={3}>3.0% — IEC 60364 Lighting / NEC Branch</option>
+                  <option value={5}>5.0% — IEC 60364 Power / NEC Feeder+Branch</option>
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="basic-vd-temp"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+                >
+                  Conductor Resistance / Temperature Basis
+                </label>
+                <select
+                  id="basic-vd-temp"
+                  value={vdTempBasis}
+                  onChange={(e) =>
+                    setVdTempBasis(
+                      e.target.value as 'cold_20c' | 'hot_70c_pvc' | 'hot_90c_xlpe'
+                    )
+                  }
+                  className="w-full h-12 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100"
+                >
+                  <option value="cold_20c">Cold 20°C (Cu ρ = 0.0175 Ω·mm²/m)</option>
+                  <option value="hot_70c_pvc">Operating Hot 70°C PVC (IEC Table)</option>
+                  <option value="hot_90c_xlpe">Operating Hot 90°C XLPE</option>
+                </select>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Action Buttons */}
@@ -695,6 +773,15 @@ export function BasicCalcPage({
             <RotateCcw className="w-4 h-4" />
             <span>Reset</span>
           </button>
+          {activeMode === 'kwh_unit' && onNavigate && (
+            <button
+              type="button"
+              onClick={() => onNavigate('bill')}
+              className="min-h-[48px] px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
+            >
+              <span>Open Electricity Bill Calculator (BERC Slabs)</span>
+            </button>
+          )}
         </div>
       </form>
 

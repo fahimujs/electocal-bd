@@ -305,6 +305,10 @@ export function ProjectsPage({
             <button
               type="button"
               onClick={() => {
+                if (scopedSavedProjects.length === 0) {
+                  notify('err', 'No saved calculations to export. Save at least one calculation first before exporting Master PDF.');
+                  return;
+                }
                 exportMasterProjectPdf(activeWorkspace, scopedSavedProjects);
                 notify('ok', 'Generated Master Project A4 PDF Report.');
               }}
@@ -317,6 +321,10 @@ export function ProjectsPage({
             <button
               type="button"
               onClick={() => {
+                if (scopedSavedProjects.length === 0) {
+                  notify('err', 'No saved calculations to export. Save at least one calculation first before exporting 8-Sheet Excel.');
+                  return;
+                }
                 exportMasterProjectExcel(activeWorkspace, scopedSavedProjects);
                 notify('ok', 'Exported 8-Sheet Master Project Excel Workbook (.xlsx).');
               }}
@@ -609,9 +617,13 @@ export function ProjectsPage({
                 overviewMetrics.maxDemandKw > 0 ? `${overviewMetrics.maxDemandKw} kW` : '—',
             },
             {
-              label: 'Design Load',
+              label: 'Design Load (kW / kVA)',
               value:
-                overviewMetrics.designLoadKva > 0
+                overviewMetrics.designLoadKw > 0
+                  ? overviewMetrics.designLoadKva > 0
+                    ? `${overviewMetrics.designLoadKw} kW (${overviewMetrics.designLoadKva} kVA)`
+                    : `${overviewMetrics.designLoadKw} kW`
+                  : overviewMetrics.designLoadKva > 0
                   ? `${overviewMetrics.designLoadKva} kVA`
                   : '—',
             },

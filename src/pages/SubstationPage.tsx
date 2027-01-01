@@ -31,6 +31,7 @@ import {
   designSubstation,
 } from '../utils/substationEngine';
 import { CalculatorShell } from '../components/CalculatorShell';
+import { DecimalInput } from '../components/DecimalInput';
 import { SubstationReportView } from '../components/SubstationReportView';
 
 interface SubstationPageProps {
@@ -78,6 +79,9 @@ function createCleanSubstationInput(): SubstationDesignInput {
     initialPF: 0,
     targetPF: 0,
     ltVoltageV: 415,
+    transformerPfBasis: 'before_pfi',
+    genStandbyKVA: 0,
+    genPrimeKVA: 0,
     genEssentialLoadKW: 0,
     manufacturers: { ...DEFAULT_SUBSTATION_INPUT.manufacturers },
   };
@@ -318,17 +322,15 @@ export function SubstationPage({
             <label htmlFor="sub-pf1" className={labelCls}>
               Initial Power Factor (PF₁)
             </label>
-            <input
+            <DecimalInput
               id="sub-pf1"
-              type="number"
-              step="0.01"
-              min="0.3"
-              max="1"
-              value={form.initialPF || ''}
+              value={form.initialPF}
+              min={0.3}
+              max={1}
+              fallback={0}
+              emptyWhenZero
               placeholder="e.g. 0.85"
-              onChange={(e) =>
-                updateField('initialPF', parseFloat(e.target.value) || 0)
-              }
+              onChange={(val) => updateField('initialPF', val)}
               className={inputCls}
             />
           </div>
@@ -337,17 +339,15 @@ export function SubstationPage({
             <label htmlFor="sub-pf2" className={labelCls}>
               Target PF for APFC (PF₂)
             </label>
-            <input
+            <DecimalInput
               id="sub-pf2"
-              type="number"
-              step="0.01"
-              min="0.8"
-              max="1"
-              value={form.targetPF || ''}
+              value={form.targetPF}
+              min={0.5}
+              max={1}
+              fallback={0}
+              emptyWhenZero
               placeholder="e.g. 0.95"
-              onChange={(e) =>
-                updateField('targetPF', parseFloat(e.target.value) || 0)
-              }
+              onChange={(val) => updateField('targetPF', val)}
               className={inputCls}
             />
           </div>
@@ -476,15 +476,12 @@ export function SubstationPage({
                     placeholder="kW"
                     className={inputCls}
                   />
-                  <input
-                    type="number"
-                    step="0.05"
-                    min="0.1"
-                    max="1"
+                  <DecimalInput
                     value={form.demandFactor}
-                    onChange={(e) =>
-                      updateField('demandFactor', parseFloat(e.target.value) || 0.8)
-                    }
+                    min={0.1}
+                    max={1}
+                    fallback={0.8}
+                    onChange={(val) => updateField('demandFactor', val)}
                     className="w-20 h-11 px-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono-num"
                   />
                   <button
@@ -496,6 +493,22 @@ export function SubstationPage({
                     Set
                   </button>
                 </div>
+              </div>
+              <div>
+                <label className={labelCls}>Transformer PF Sizing Basis</label>
+                <select
+                  value={form.transformerPfBasis ?? 'before_pfi'}
+                  onChange={(e) =>
+                    updateField(
+                      'transformerPfBasis',
+                      e.target.value as 'before_pfi' | 'after_pfi'
+                    )
+                  }
+                  className={selectCls}
+                >
+                  <option value="before_pfi">Before PFI (PF₁ — Conservative)</option>
+                  <option value="after_pfi">After PFI (PF₂ — With APFC Active)</option>
+                </select>
               </div>
               <div>
                 <label className={labelCls}>Optional Project Design Margin</label>
@@ -538,25 +551,20 @@ export function SubstationPage({
               <div>
                 <label className={labelCls}>HT Voltage (kV) &amp; %Z Impedance</label>
                 <div className="grid grid-cols-2 gap-1.5">
-                  <input
-                    type="number"
-                    step="any"
+                  <DecimalInput
                     value={form.htVoltageKV}
-                    onChange={(e) =>
-                      updateField('htVoltageKV', parseFloat(e.target.value) || 11)
-                    }
+                    min={1}
+                    max={132}
+                    fallback={11}
+                    onChange={(val) => updateField('htVoltageKV', val)}
                     className={inputCls}
                   />
-                  <input
-                    type="number"
-                    step="0.1"
+                  <DecimalInput
                     value={form.transformerImpedancePct}
-                    onChange={(e) =>
-                      updateField(
-                        'transformerImpedancePct',
-                        parseFloat(e.target.value) || 6
-                      )
-                    }
+                    min={1.5}
+                    max={15}
+                    fallback={6}
+                    onChange={(val) => updateField('transformerImpedancePct', val)}
                     className={inputCls}
                   />
                 </div>
@@ -791,24 +799,24 @@ export function SubstationPage({
                 </div>
               </div>
               <div>
-                <label className={labelCls}>Generator Standby / Prime (kVA)</label>
+                <label className={labelCls}>Generator Standby / Prime (kVA · 0=Auto)</label>
                 <div className="grid grid-cols-2 gap-1.5">
-                  <input
-                    type="number"
+                  <DecimalInput
                     value={form.genStandbyKVA}
-                    onChange={(e) =>
-                      updateField('genStandbyKVA', parseFloat(e.target.value) || 0)
-                    }
-                    title="Standby kVA"
+                    min={0}
+                    fallback={0}
+                    emptyWhenZero
+                    placeholder="Auto"
+                    onChange={(val) => updateField('genStandbyKVA', val)}
                     className={inputCls}
                   />
-                  <input
-                    type="number"
+                  <DecimalInput
                     value={form.genPrimeKVA}
-                    onChange={(e) =>
-                      updateField('genPrimeKVA', parseFloat(e.target.value) || 0)
-                    }
-                    title="Prime kVA"
+                    min={0}
+                    fallback={0}
+                    emptyWhenZero
+                    placeholder="Auto"
+                    onChange={(val) => updateField('genPrimeKVA', val)}
                     className={inputCls}
                   />
                 </div>
@@ -826,13 +834,12 @@ export function SubstationPage({
                     <option value="standby">Emergency Standby</option>
                     <option value="prime">Continuous Prime</option>
                   </select>
-                  <input
-                    type="number"
-                    step="0.05"
+                  <DecimalInput
                     value={form.genPF}
-                    onChange={(e) =>
-                      updateField('genPF', parseFloat(e.target.value) || 0.8)
-                    }
+                    min={0.5}
+                    max={1}
+                    fallback={0.8}
+                    onChange={(val) => updateField('genPF', val)}
                     className={inputCls}
                   />
                 </div>
@@ -840,23 +847,21 @@ export function SubstationPage({
               <div>
                 <label className={labelCls}>Essential Load (kW) &amp; Derating (%)</label>
                 <div className="grid grid-cols-2 gap-1.5">
-                  <input
-                    type="number"
+                  <DecimalInput
                     value={form.genEssentialLoadKW}
-                    onChange={(e) =>
-                      updateField(
-                        'genEssentialLoadKW',
-                        parseFloat(e.target.value) || 0
-                      )
-                    }
+                    min={0}
+                    fallback={0}
+                    emptyWhenZero
+                    placeholder="Enter kW"
+                    onChange={(val) => updateField('genEssentialLoadKW', val)}
                     className={inputCls}
                   />
-                  <input
-                    type="number"
+                  <DecimalInput
                     value={form.genDeratingPct}
-                    onChange={(e) =>
-                      updateField('genDeratingPct', parseFloat(e.target.value) || 0)
-                    }
+                    min={0}
+                    max={40}
+                    fallback={5}
+                    onChange={(val) => updateField('genDeratingPct', val)}
                     className={inputCls}
                   />
                 </div>
@@ -991,18 +996,12 @@ export function SubstationPage({
                     }
                     className={inputCls}
                   />
-                  <input
-                    type="number"
-                    step="0.05"
-                    min="0.4"
-                    max="1"
+                  <DecimalInput
                     value={form.cableGroupingFactor}
-                    onChange={(e) =>
-                      updateField(
-                        'cableGroupingFactor',
-                        parseFloat(e.target.value) || 0.85
-                      )
-                    }
+                    min={0.35}
+                    max={1}
+                    fallback={0.85}
+                    onChange={(val) => updateField('cableGroupingFactor', val)}
                     className={inputCls}
                   />
                 </div>
@@ -1010,24 +1009,18 @@ export function SubstationPage({
               <div>
                 <label className={labelCls}>Soil Resistivity ρ (Ω·m) &amp; Target (Ω)</label>
                 <div className="grid grid-cols-2 gap-1.5">
-                  <input
-                    type="number"
+                  <DecimalInput
                     value={form.soilResistivityOhmM}
-                    onChange={(e) =>
-                      updateField(
-                        'soilResistivityOhmM',
-                        parseFloat(e.target.value) || 35
-                      )
-                    }
+                    min={1}
+                    fallback={35}
+                    onChange={(val) => updateField('soilResistivityOhmM', val)}
                     className={inputCls}
                   />
-                  <input
-                    type="number"
-                    step="0.1"
+                  <DecimalInput
                     value={form.earthTargetOhm}
-                    onChange={(e) =>
-                      updateField('earthTargetOhm', parseFloat(e.target.value) || 1)
-                    }
+                    min={0.1}
+                    fallback={1}
+                    onChange={(val) => updateField('earthTargetOhm', val)}
                     className={inputCls}
                   />
                 </div>

@@ -43,8 +43,8 @@ export const INSTALLATION_METHOD_FACTORS: Record<
   },
   cable_tray: {
     label: 'Perforated Cable Tray in Free Air (Method E/F)',
-    factor: 1.04,
-    ref: 'IEC 60364-5-52 Method E/F',
+    factor: 1.0,
+    ref: 'IEC 60364-5-52 Method E/F (Capped ≤ 1.0 for safe derating)',
   },
   underground_duct: {
     label: 'Underground Duct / Buried (Method D)',
@@ -142,14 +142,14 @@ export function getTempDeratingFactor(ambientTempC: number, insulation: Insulati
     { t: 55, f: 0.76 },
   ];
   const pts = insulation === 'XLPE' ? xlpePoints : pvcPoints;
-  if (ambientTempC <= pts[0].t) return pts[0].f;
+  if (ambientTempC <= 30) return 1.0;
   if (ambientTempC >= pts[pts.length - 1].t) return pts[pts.length - 1].f;
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i];
     const b = pts[i + 1];
     if (ambientTempC >= a.t && ambientTempC <= b.t) {
       const ratio = (ambientTempC - a.t) / (b.t - a.t);
-      return round3(a.f + ratio * (b.f - a.f));
+      return Math.min(1.0, round3(a.f + ratio * (b.f - a.f)));
     }
   }
   return 1.0;
@@ -333,7 +333,87 @@ export interface GeneratorPreviewSummary {
   essentialRunningKVA: number;
   largestMotorOrLiftKW: number;
   preliminaryGensetKVA: number;
+  formula: string;
   note: string;
+}
+
+export interface DbBranchCircuitRow {
+  circuitCode: string;
+  circuitType: 'Light / Fan' | 'Socket' | 'AC / HVAC' | 'Fridge / Kitchen' | 'Dedicated / Motor';
+  description: string;
+  connectedW: number;
+  pf: number;
+  voltageV: number;
+  loadCurrentIbA: number;
+  mcbRatingA: number;
+  mcbSpec: string;
+  cableSizeMm2: number;
+  cableSpec: string;
+  rccbLabel: string;
+  formula: string;
+}
+
+export interface FlatDbSchedule {
+  roomId: string;
+  flatName: string;
+  floorName: string;
+  assignedPhase: 'R' | 'Y' | 'B';
+  connectedKW: number;
+  demandKW: number;
+  demandKVA: number;
+  designCurrentA: number;
+  incomerMcbA: number;
+  incomerSpec: string;
+  rccbSpec: string;
+  branchCircuits: DbBranchCircuitRow[];
+  spareWays: number;
+  totalWays: number;
+  feederCableMm2: number;
+  feederCableSpec: string;
+  feederLengthM: number;
+  feederVdV: number;
+  feederVdPercent: number;
+  feederVdPass: boolean;
+  incomerFormula: string;
+  feederVdFormula: string;
+}
+
+export interface FloorDbSchedule {
+  floorName: string;
+  flatCount: number;
+  connectedKW: number;
+  demandKW: number;
+  demandKVA: number;
+  phase: PhaseType;
+  designCurrentA: number;
+  incomerRatingA: number;
+  incomerSpec: string;
+  feederCableMm2: number;
+  feederCableSpec: string;
+  feederLengthM: number;
+  feederVdV: number;
+  feederVdPercent: number;
+  feederVdPass: boolean;
+  formula: string;
+}
+
+export interface BuildingDbSchedule {
+  flatDbs: FlatDbSchedule[];
+  floorDbs: FloorDbSchedule[];
+  mainBoard: {
+    phase: PhaseType;
+    designCurrentA: number;
+    mainBreakerA: number;
+    mainBreakerSpec: string;
+    mainFeederCableMm2: number;
+    mainFeederCableSpec: string;
+    feederLengthM: number;
+    feederVdV: number;
+    feederVdPercent: number;
+    feederVdPass: boolean;
+    formula: string;
+  };
+  practiceNote: string;
 }
 
 export interface EngineeringWarning {
@@ -377,6 +457,7 @@ export interface LoadAuditResult {
   categoryBreakdown: CategoryBreakdownRow[];
   phaseBalanceAudit: PhaseBalanceAudit;
   breakerCableAudit: BreakerCableAuditResult;
+  dbSchedule?: BuildingDbSchedule;
   generatorPreview: GeneratorPreviewSummary;
   warnings: EngineeringWarning[];
   formulaLines: string[];
@@ -660,10 +741,8 @@ export function calculateAuditedLoad(params: AuditedLoadParams): LoadAuditResult
           ? Math.min(1, Math.max(0.05, item.dfOverride))
           : getCategoryDF(cat);
 
-      const itemPF =
-        params.dfMode === 'manual' && params.manualPowerFactor > 0
-          ? Math.min(1, Math.max(0.1, params.manualPowerFactor))
-          : Math.min(1, Math.max(0.1, item.pf || 0.85));
+      // Always preserve each appliance's actual power factor for true vector P/Q/S calculation
+      const itemPF = Math.min(1, Math.max(0.1, item.pf || 0.85));
 
       const demandW = connW * itemDF;
       const demandKW = demandW / 1000;
@@ -993,6 +1072,18 @@ export function calculateAuditedLoad(params: AuditedLoadParams): LoadAuditResult
   // Preliminary Generator Requirement Preview
   const generatorPreview = buildGeneratorPreview(params.rooms, categoryBreakdown);
 
+  // Per-Flat / Floor / Main Building DB & CB Schedule
+  const dbSchedule = buildBuildingDbSchedule({
+    rooms: params.rooms,
+    roomBreakdown,
+    floorBreakdown,
+    breakerCableAudit,
+    safetyFactor: sf,
+    singlePhaseV: v1,
+    threePhaseV: v3,
+    overallVectorPF,
+  });
+
   // Overall Verification Status
   let verificationStatus: LoadAuditResult['verificationStatus'] = 'VERIFIED ENGINEERING SELECTION';
   if (breakerCableAudit.status === 'DATA REQUIRED') {
@@ -1105,6 +1196,7 @@ export function calculateAuditedLoad(params: AuditedLoadParams): LoadAuditResult
     categoryBreakdown,
     phaseBalanceAudit,
     breakerCableAudit,
+    dbSchedule,
     generatorPreview,
     warnings,
     formulaLines,
@@ -1528,19 +1620,355 @@ function buildGeneratorPreview(
   const essentialRunningKW = round3(essentialKW);
   const essentialRunningKVA = round3(Math.hypot(essentialKW, essentialKVAR));
   // Preliminary standby DG check (continuous <= 80% @ 0.8 PF + starting step margin)
-  const reqByRunning = essentialRunningKW / (0.8 * 0.8);
-  const reqByStarting = (essentialRunningKW + largestMotorKW * 1.5) / 0.8;
-  const preliminaryGensetKVA = nextStandardRating(
-    Math.max(reqByRunning, reqByStarting, 15),
-    STANDARD_GENERATOR_KVA
-  );
+  // Scale dynamically to actual essential load (no fixed 15 kVA floor for small buildings)
+  const reqByRunning = essentialRunningKW > 0 ? essentialRunningKW / (0.8 * 0.8) : 0;
+  const reqByStarting =
+    essentialRunningKW > 0 || largestMotorKW > 0
+      ? (essentialRunningKW + largestMotorKW * 1.5) / 0.8
+      : 0;
+  const requiredKva = round2(Math.max(reqByRunning, reqByStarting));
+  const previewSizes = [5, 7.5, ...STANDARD_GENERATOR_KVA];
+  const preliminaryGensetKVA =
+    requiredKva > 0 ? nextStandardRating(requiredKva, previewSizes) : 0;
+
+  const formula =
+    requiredKva > 0
+      ? `Req kVA = max(P_ess / (0.8 × 0.8), (P_ess + 1.5 × P_motor) / 0.8) = max(${essentialRunningKW} / 0.64, (${essentialRunningKW} + 1.5 × ${round3(largestMotorKW)}) / 0.8) = ${requiredKva} kVA → Standard ${preliminaryGensetKVA} kVA`
+      : 'No essential load detected — add lighting, pump, or lift loads to estimate standby generator.';
 
   return {
     essentialRunningKW,
     essentialRunningKVA,
     largestMotorOrLiftKW: round3(largestMotorKW),
     preliminaryGensetKVA,
-    note: 'Preliminary essential-load estimate (100% Fire/Lift/Pump + 50% Lighting/Fans + 25% Sockets/Appliances). Open the Generator Sizing Calculator for multi-motor DOL/Star-Delta/VFD starting transient analysis.',
+    formula,
+    note: 'Typical practice — verify from BNBC 2020 / official source: Essential-load estimate uses 100% Fire/Lift/Pump + 50% Lighting/Fans + 25% Sockets/Appliances, scaled dynamically to your essential load. Open the Generator Sizing Calculator for motor-starting dip analysis.',
+  };
+}
+
+// ============================================================
+// BUILDING DB / CB SCHEDULE GENERATOR (Per-Flat, Floor & Main DB)
+// ============================================================
+
+function selectBranchCableMm2(mcbA: number, circuitType: DbBranchCircuitRow['circuitType']): number {
+  if (circuitType === 'Light / Fan' && mcbA <= 10) return 1.5;
+  if (mcbA <= 20) return 2.5;
+  if (mcbA <= 32) return 4.0;
+  if (mcbA <= 40) return 6.0;
+  if (mcbA <= 63) return 10.0;
+  return 16.0;
+}
+
+function selectFeederCableAndVd(params: {
+  designCurrentA: number;
+  breakerRatingA: number;
+  phase: PhaseType;
+  voltageV: number;
+  pf: number;
+  lengthM: number;
+  vdLimitPct: number;
+}): {
+  cableMm2: number;
+  cableSpec: string;
+  vdV: number;
+  vdPct: number;
+  vdPass: boolean;
+  vdFormula: string;
+} {
+  const { designCurrentA, breakerRatingA, phase, voltageV, pf, lengthM, vdLimitPct } = params;
+  const sinPhi = Math.sqrt(Math.max(0, 1 - pf * pf));
+  const factor = phase === '3-phase' ? SQRT3 : 2;
+  // Conservative 0.85 derating factor (typical 35°C ambient + conduit in Bangladesh)
+  const derating = 0.85;
+  let chosen = BNBC_CABLE_TABLE[BNBC_CABLE_TABLE.length - 1];
+  for (const row of BNBC_CABLE_TABLE) {
+    if (row.sizeMm2 < 2.5) continue;
+    const iz = row.cuAmpacity * derating;
+    const dv = (factor * designCurrentA * lengthM * (row.cuResistanceOhmPerKm * pf + row.reactanceOhmPerKm * sinPhi)) / 1000;
+    const pct = (dv / voltageV) * 100;
+    if (iz >= breakerRatingA && pct <= vdLimitPct) {
+      chosen = row;
+      break;
+    }
+    if (iz >= breakerRatingA) {
+      chosen = row;
+    }
+  }
+  const vdV = round2(
+    (factor * designCurrentA * lengthM * (chosen.cuResistanceOhmPerKm * pf + chosen.reactanceOhmPerKm * sinPhi)) /
+      1000
+  );
+  const vdPct = round2((vdV / voltageV) * 100);
+  const cores = phase === '3-phase' ? '4C' : '2C';
+  const cableSpec = `${cores} × ${chosen.sizeMm2} mm² Cu PVC/XLPE`;
+  const vdFormula = `ΔV = (${phase === '3-phase' ? '√3' : '2'} × ${designCurrentA} A × ${lengthM} m × (${chosen.cuResistanceOhmPerKm} × ${pf} + ${chosen.reactanceOhmPerKm} × ${round3(sinPhi)})) / 1000 = ${vdV} V (${vdPct}% ≤ ${vdLimitPct}% → ${vdPct <= vdLimitPct ? 'PASS' : 'FAIL'})`;
+  return {
+    cableMm2: chosen.sizeMm2,
+    cableSpec,
+    vdV,
+    vdPct,
+    vdPass: vdPct <= vdLimitPct,
+    vdFormula,
+  };
+}
+
+function buildBuildingDbSchedule(params: {
+  rooms: RoomEntry[];
+  roomBreakdown: RoomDetailSummaryRow[];
+  floorBreakdown: FloorSummaryRow[];
+  breakerCableAudit: BreakerCableAuditResult;
+  safetyFactor: number;
+  singlePhaseV: number;
+  threePhaseV: number;
+  overallVectorPF: number;
+}): BuildingDbSchedule {
+  const {
+    rooms,
+    roomBreakdown,
+    floorBreakdown,
+    breakerCableAudit,
+    safetyFactor,
+    singlePhaseV,
+    threePhaseV,
+    overallVectorPF,
+  } = params;
+
+  const branchMcbSteps = [6, 10, 16, 20, 25, 32, 40, 50, 63];
+  const incomerSteps = [16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 400, 630];
+  const rccbSteps = [25, 40, 63, 80, 100];
+  const phaseCycle: ('R' | 'Y' | 'B')[] = ['R', 'Y', 'B'];
+
+  const flatDbs: FlatDbSchedule[] = rooms.map((room, rIdx) => {
+    const rb = roomBreakdown.find((r) => r.id === room.id);
+    const assignedPhase: 'R' | 'Y' | 'B' = room.defaultPhase ?? phaseCycle[rIdx % 3];
+
+    // Group items into standard residential/commercial DB branch circuits
+    const lightFanItems: RoomLoadItem[] = [];
+    const socketItems: RoomLoadItem[] = [];
+    const acItems: RoomLoadItem[] = [];
+    const fridgeKitchenItems: RoomLoadItem[] = [];
+    const dedicatedItems: RoomLoadItem[] = [];
+
+    for (const it of room.items) {
+      if (it.qty <= 0 || it.watts <= 0) continue;
+      const nm = it.name.toLowerCase();
+      if (it.category === 'Lighting' || it.category === 'Fans') {
+        lightFanItems.push(it);
+      } else if (it.category === 'HVAC' || nm.includes('ac') || nm.includes('air cond')) {
+        acItems.push(it);
+      } else if (it.category === 'Sockets') {
+        socketItems.push(it);
+      } else if (
+        it.category === 'Kitchen / Heating' ||
+        nm.includes('fridge') ||
+        nm.includes('refrigerator') ||
+        it.category === 'Appliances'
+      ) {
+        fridgeKitchenItems.push(it);
+      } else {
+        dedicatedItems.push(it);
+      }
+    }
+
+    const branchCircuits: DbBranchCircuitRow[] = [];
+    let cktIdx = 1;
+
+    const pushGroupedBranch = (
+      circuitType: DbBranchCircuitRow['circuitType'],
+      items: RoomLoadItem[],
+      defaultDesc: string
+    ) => {
+      if (items.length === 0) return;
+      let totalW = 0;
+      let totalQ = 0;
+      for (const it of items) {
+        const w = getEffectiveConnectedWatts(it);
+        const pf = Math.min(1, Math.max(0.1, it.pf || 0.85));
+        totalW += w;
+        totalQ += w * Math.tan(Math.acos(pf));
+      }
+      const totalVA = Math.hypot(totalW, totalQ);
+      const effPf = totalVA > 0 ? round3(totalW / totalVA) : 0.85;
+      const ibA = round2(totalVA / singlePhaseV);
+      // Branch MCB >= Ib (for AC / continuous loads >= 1.25*Ib check if needed; 7.67A * 1.25 = 9.59A -> 10A)
+      const minIn = circuitType === 'AC / HVAC' ? ibA * 1.15 : ibA;
+      const mcbA = nextStandardRating(Math.max(6, minIn), branchMcbSteps);
+      const cableMm2 = selectBranchCableMm2(mcbA, circuitType);
+      const names = items.map((i) => `${i.qty}× ${i.name}`).join(', ');
+      branchCircuits.push({
+        circuitCode: `C${cktIdx++}`,
+        circuitType,
+        description: names || defaultDesc,
+        connectedW: round2(totalW),
+        pf: effPf,
+        voltageV: singlePhaseV,
+        loadCurrentIbA: ibA,
+        mcbRatingA: mcbA,
+        mcbSpec: `${mcbA}A 1P Type ${circuitType === 'Light / Fan' ? 'B/C' : 'C'} MCB`,
+        cableSizeMm2: cableMm2,
+        cableSpec: `2×${cableMm2} mm² Cu + ${cableMm2} mm² ECC`,
+        rccbLabel: '30mA Type A RCCB',
+        formula: `Ib = ${round2(totalW)} W / (${singlePhaseV} V × ${effPf}) = ${ibA} A → ${mcbA}A MCB, ${cableMm2} mm² Cu`,
+      });
+    };
+
+    pushGroupedBranch('Light / Fan', lightFanItems, 'Lighting & Ceiling Fans');
+    pushGroupedBranch('Socket', socketItems, 'General Power Sockets');
+
+    // Dedicated radial branch per AC unit (or grouped by AC item)
+    for (const ac of acItems) {
+      const unitW = getEffectiveConnectedWatts({ ...ac, qty: 1 });
+      const pf = Math.min(1, Math.max(0.1, ac.pf || 0.85));
+      const ibA = round2(unitW / (singlePhaseV * pf));
+      const mcbA = nextStandardRating(Math.max(6, ibA), branchMcbSteps);
+      const cableMm2 = selectBranchCableMm2(mcbA, 'AC / HVAC');
+      for (let u = 0; u < ac.qty; u++) {
+        branchCircuits.push({
+          circuitCode: `C${cktIdx++}`,
+          circuitType: 'AC / HVAC',
+          description: ac.qty > 1 ? `${ac.name} (#${u + 1})` : ac.name,
+          connectedW: round2(unitW),
+          pf,
+          voltageV: singlePhaseV,
+          loadCurrentIbA: ibA,
+          mcbRatingA: mcbA,
+          mcbSpec: `${mcbA}A 1P/2P Type C MCB`,
+          cableSizeMm2: cableMm2,
+          cableSpec: `2×${cableMm2} mm² Cu + ${cableMm2} mm² ECC`,
+          rccbLabel: '30mA Type A/F RCCB',
+          formula: `Ib = ${round2(unitW)} W / (${singlePhaseV} V × ${pf}) = ${ibA} A → ${mcbA}A MCB, ${cableMm2} mm² Cu`,
+        });
+      }
+    }
+
+    pushGroupedBranch('Fridge / Kitchen', fridgeKitchenItems, 'Fridge & Kitchen Appliances');
+    pushGroupedBranch('Dedicated / Motor', dedicatedItems, 'Motor / Pump / Dedicated');
+
+    const spareWays = Math.max(1, Math.ceil(branchCircuits.length / 5));
+    const totalWays = branchCircuits.length + spareWays;
+
+    const demandKVA = rb?.demandKVA ?? 0;
+    const demandKW = rb?.demandKW ?? 0;
+    const connectedKW = rb?.connectedKW ?? 0;
+    const flatDesignCurrentA = round2((demandKVA * safetyFactor * 1000) / singlePhaseV);
+    const incomerMcbA = nextStandardRating(Math.max(16, flatDesignCurrentA), incomerSteps);
+    const rccbRatingA = nextStandardRating(Math.max(25, incomerMcbA), rccbSteps);
+
+    // Typical flat sub-main run length = 15 m (labeled Typical practice)
+    const flatFeederLengthM = 15;
+    const flatFeeder = selectFeederCableAndVd({
+      designCurrentA: flatDesignCurrentA,
+      breakerRatingA: incomerMcbA,
+      phase: '1-phase',
+      voltageV: singlePhaseV,
+      pf: rb?.vectorPF ?? overallVectorPF,
+      lengthM: flatFeederLengthM,
+      vdLimitPct: 2.5,
+    });
+
+    return {
+      roomId: room.id,
+      flatName: room.name,
+      floorName: room.floor || 'Unassigned Floor',
+      assignedPhase,
+      connectedKW,
+      demandKW,
+      demandKVA,
+      designCurrentA: flatDesignCurrentA,
+      incomerMcbA,
+      incomerSpec: `${incomerMcbA}A 2P (DP) ${incomerMcbA <= 63 ? 'MCB' : 'MCCB'}`,
+      rccbSpec: `${rccbRatingA}A 2P 30mA Type A RCCB`,
+      branchCircuits,
+      spareWays,
+      totalWays,
+      feederCableMm2: flatFeeder.cableMm2,
+      feederCableSpec: flatFeeder.cableSpec,
+      feederLengthM: flatFeederLengthM,
+      feederVdV: flatFeeder.vdV,
+      feederVdPercent: flatFeeder.vdPct,
+      feederVdPass: flatFeeder.vdPass,
+      incomerFormula: `I_flat = (${demandKVA} kVA × ${safetyFactor} × 1000) / ${singlePhaseV} V = ${flatDesignCurrentA} A → ${incomerMcbA}A 2P Incomer`,
+      feederVdFormula: flatFeeder.vdFormula,
+    };
+  });
+
+  // Floor DB Schedules
+  const floorDbs: FloorDbSchedule[] = floorBreakdown.map((fl) => {
+    const flPhase: PhaseType = fl.demandKW > 7.5 || fl.roomCount > 1 ? '3-phase' : '1-phase';
+    const flV = flPhase === '3-phase' ? threePhaseV : singlePhaseV;
+    const flDesignI =
+      flPhase === '3-phase'
+        ? round2((fl.demandKVA * safetyFactor * 1000) / (SQRT3 * flV))
+        : round2((fl.demandKVA * safetyFactor * 1000) / flV);
+    const flIncomerA = nextStandardRating(Math.max(16, flDesignI), incomerSteps);
+    const flDevice = flIncomerA <= 63 ? 'MCB' : 'MCCB';
+    const flPoles = flPhase === '3-phase' ? '4P/TPN' : '2P';
+    const floorFeederLengthM = 15;
+    const flFeeder = selectFeederCableAndVd({
+      designCurrentA: flDesignI,
+      breakerRatingA: flIncomerA,
+      phase: flPhase,
+      voltageV: flV,
+      pf: fl.demandKVA > 0 ? round3(fl.demandKW / fl.demandKVA) : overallVectorPF,
+      lengthM: floorFeederLengthM,
+      vdLimitPct: 2.5,
+    });
+    return {
+      floorName: fl.floorName,
+      flatCount: fl.roomCount,
+      connectedKW: fl.connectedKW,
+      demandKW: fl.demandKW,
+      demandKVA: fl.demandKVA,
+      phase: flPhase,
+      designCurrentA: flDesignI,
+      incomerRatingA: flIncomerA,
+      incomerSpec: `${flIncomerA}A ${flPoles} ${flDevice}`,
+      feederCableMm2: flFeeder.cableMm2,
+      feederCableSpec: flFeeder.cableSpec,
+      feederLengthM: floorFeederLengthM,
+      feederVdV: flFeeder.vdV,
+      feederVdPercent: flFeeder.vdPct,
+      feederVdPass: flFeeder.vdPass,
+      formula:
+        flPhase === '3-phase'
+          ? `I_floor = (${fl.demandKVA} × ${safetyFactor} × 1000) / (√3 × ${flV}) = ${flDesignI} A → ${flIncomerA}A ${flPoles} ${flDevice}; ${flFeeder.vdFormula}`
+          : `I_floor = (${fl.demandKVA} × ${safetyFactor} × 1000) / ${flV} = ${flDesignI} A → ${flIncomerA}A ${flPoles} ${flDevice}; ${flFeeder.vdFormula}`,
+    };
+  });
+
+  // Main Building DB (uses audited main breaker rating — e.g. 40A for 6-flat golden)
+  const mainFeederLengthM = breakerCableAudit.lengthMeters && breakerCableAudit.lengthMeters > 0
+    ? breakerCableAudit.lengthMeters
+    : 20;
+  const mainV = breakerCableAudit.recommendedPhase === '3-phase' ? threePhaseV : singlePhaseV;
+  const mainFeeder = selectFeederCableAndVd({
+    designCurrentA: breakerCableAudit.finalDesignCurrentA,
+    breakerRatingA: breakerCableAudit.breakerRatingInA,
+    phase: breakerCableAudit.recommendedPhase,
+    voltageV: mainV,
+    pf: overallVectorPF,
+    lengthM: mainFeederLengthM,
+    vdLimitPct: 2.5,
+  });
+
+  return {
+    flatDbs,
+    floorDbs,
+    mainBoard: {
+      phase: breakerCableAudit.recommendedPhase,
+      designCurrentA: breakerCableAudit.finalDesignCurrentA,
+      mainBreakerA: breakerCableAudit.breakerRatingInA,
+      mainBreakerSpec: breakerCableAudit.breakerSpec,
+      mainFeederCableMm2: mainFeeder.cableMm2,
+      mainFeederCableSpec: mainFeeder.cableSpec,
+      feederLengthM: mainFeederLengthM,
+      feederVdV: mainFeeder.vdV,
+      feederVdPercent: mainFeeder.vdPct,
+      feederVdPass: mainFeeder.vdPass,
+      formula: `I_main = ${breakerCableAudit.finalDesignCurrentA} A → ${breakerCableAudit.breakerRatingInA}A Main ${breakerCableAudit.breakerType}; ${mainFeeder.vdFormula}`,
+    },
+    practiceNote:
+      'Typical practice — verify from BNBC 2020 Part 8 Ch. 1 / official source: Branch circuits use 1.5 mm² Cu (Light/Fan ≤ 10A) and 2.5 mm² Cu (Socket/AC/Fridge ≤ 20A) with 30mA Type A RCCB, 1 spare way per 5 circuits, and assumed 15 m flat/floor riser runs (20 m main feeder if length not entered).',
   };
 }
 
@@ -1734,16 +2162,19 @@ function buildAreaDensityAudit(
       },
     },
     breakerCableAudit,
-    generatorPreview: {
-      essentialRunningKW: round3(maxDemandKW * 0.5),
-      essentialRunningKVA: round3(maxDemandKVA * 0.5),
-      largestMotorOrLiftKW: 0,
-      preliminaryGensetKVA: nextStandardRating(
-        Math.max((maxDemandKW * 0.5) / 0.64, 15),
-        STANDARD_GENERATOR_KVA
-      ),
-      note: 'Assumes ~50% essential load for preliminary area estimate. Use Detailed Mode or Generator Sizing page for motor starting analysis.',
-    },
+    generatorPreview: (() => {
+      const essKw = round3(maxDemandKW * 0.5);
+      const reqKva = essKw > 0 ? round2(essKw / 0.64) : 0;
+      const stdKva = reqKva > 0 ? nextStandardRating(reqKva, [5, 7.5, ...STANDARD_GENERATOR_KVA]) : 0;
+      return {
+        essentialRunningKW: essKw,
+        essentialRunningKVA: round3(maxDemandKVA * 0.5),
+        largestMotorOrLiftKW: 0,
+        preliminaryGensetKVA: stdKva,
+        formula: `Req kVA = ${essKw} kW / (0.8 × 0.8) = ${reqKva} kVA → Standard ${stdKva} kVA`,
+        note: 'Typical practice — verify from BNBC 2020 / official source: Assumes ~50% essential load for preliminary area estimate, scaled dynamically. Use Detailed Mode or Generator Sizing page for motor starting analysis.',
+      };
+    })(),
     warnings: [
       {
         severity: 'info',

@@ -426,10 +426,28 @@ export function LoadCalcPage({
   const handleDuplicateRoom = (roomId: string) => {
     const source = rooms.find((r) => r.id === roomId);
     if (!source) return;
+    // Smart numbering: "Flat 1" -> "Flat 2" -> "Flat 3" (avoiding existing names)
+    const existingNames = new Set(rooms.map((r) => r.name.trim().toLowerCase()));
+    const match = source.name.trim().match(/^(.*?)(\d+)$/);
+    let nextName: string;
+    if (match) {
+      const prefix = match[1];
+      let n = parseInt(match[2], 10) + 1;
+      while (existingNames.has(`${prefix}${n}`.trim().toLowerCase())) {
+        n += 1;
+      }
+      nextName = `${prefix}${n}`;
+    } else {
+      let n = 2;
+      while (existingNames.has(`${source.name.trim()} ${n}`.toLowerCase())) {
+        n += 1;
+      }
+      nextName = `${source.name.trim()} ${n}`;
+    }
     const copy: RoomEntry = {
       ...source,
       id: `room_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-      name: `${source.name} (Copy)`,
+      name: nextName,
       items: source.items.map((it, idx) => ({
         ...it,
         id: `item_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
@@ -745,6 +763,7 @@ export function LoadCalcPage({
 
   const handleReset = () => {
     setEditingProjectId(null);
+    setCalcMode('detailed');
     setProjectName('New Building Project');
     setBuildingType('Residential');
     setDfMode('category');
@@ -752,6 +771,18 @@ export function LoadCalcPage({
     setManualDemandFactor('0.65');
     setManualPowerFactor('0.85');
     setSafetyFactor('1.25');
+    setCableAuditInputs({
+      lengthMeters: null,
+      installationMethod: '',
+      ambientTempC: null,
+      groupingCircuits: null,
+      conductorMaterial: '',
+      insulationType: '',
+      faultCurrentKA: null,
+      disconnectionTimeSec: null,
+      eccMaterial: 'Cu',
+      eccMethodPreference: 'governing',
+    });
     setFloors([{ id: `fl_${Date.now()}`, name: 'Ground Floor' }]);
     setRooms([
       {

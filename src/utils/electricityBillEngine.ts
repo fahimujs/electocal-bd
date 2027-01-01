@@ -52,6 +52,9 @@ export interface TariffPresetConfig {
   serviceChargeBdt: number;
   vatPercent: number;
   vatBaseMode: VatBaseMode;
+  lifelineEnabled: boolean;
+  lifelineMaxUnits: number;
+  lifelineRateBdt: number;
   metadata: TariffMetadata;
   slabs: EditableTariffSlab[];
 }
@@ -130,6 +133,9 @@ export interface ElectricityBillInput {
   vatBaseMode: VatBaseMode;
   latePaymentFeeBdt: number;
   otherChargesBdt: number;
+  lifelineEnabled?: boolean;
+  lifelineMaxUnits?: number;
+  lifelineRateBdt?: number;
   slabs: EditableTariffSlab[];
   tariffMetadata: TariffMetadata;
 
@@ -226,6 +232,9 @@ export interface ElectricityBillReport {
   vatFormulaText: string;
 
   // Detailed Breakdowns
+  lifelineApplied: boolean;
+  lifelineMaxUnits: number;
+  lifelineRateBdt: number;
   appliances: ApplianceComputedRow[];
   slabBreakdown: SlabBreakdownItem[];
   tariffMetadata: TariffMetadata;
@@ -321,15 +330,16 @@ export function formatSlabLabel(minUnit: number, maxUnit: number | null, index: 
   return `${from}–${maxUnit} Units`;
 }
 
-// Built-in Editable DEMO Residential Slabs (Clearly labeled DEMO until user verifies official BERC schedule)
+// BERC Residential LT-A Progressive Slabs (Effective June 2026 billing month — all rates user-editable)
+// Lifeline rule (0–50 total units = ৳4.63/unit for all units) is handled explicitly in calculateElectricityBillAudit.
 export function createDemoResidentialSlabs(): EditableTariffSlab[] {
   return [
     { id: 's1', label: '0–75 Units', minUnit: 0, maxUnit: 75, rateBdt: 5.26 },
-    { id: 's2', label: '76–200 Units', minUnit: 75, maxUnit: 200, rateBdt: 7.20 },
-    { id: 's3', label: '201–300 Units', minUnit: 200, maxUnit: 300, rateBdt: 7.59 },
-    { id: 's4', label: '301–400 Units', minUnit: 300, maxUnit: 400, rateBdt: 8.02 },
-    { id: 's5', label: '401–600 Units', minUnit: 400, maxUnit: 600, rateBdt: 12.67 },
-    { id: 's6', label: '601+ Units', minUnit: 600, maxUnit: null, rateBdt: 14.61 },
+    { id: 's2', label: '76–200 Units', minUnit: 75, maxUnit: 200, rateBdt: 8.50 },
+    { id: 's3', label: '201–300 Units', minUnit: 200, maxUnit: 300, rateBdt: 9.10 },
+    { id: 's4', label: '301–400 Units', minUnit: 300, maxUnit: 400, rateBdt: 9.62 },
+    { id: 's5', label: '401–600 Units', minUnit: 400, maxUnit: 600, rateBdt: 15.01 },
+    { id: 's6', label: '601+ Units', minUnit: 600, maxUnit: null, rateBdt: 17.35 },
   ];
 }
 
@@ -337,11 +347,18 @@ export function getDemoTariffPreset(
   utility: BillUtilityId,
   category: ConsumerCategory
 ): TariffPresetConfig {
-  const baseMeta: TariffMetadata = {
-    isDemoTariff: true,
-    effectiveDate: '2024-03-01 (DEMO)',
-    lastUpdatedDate: '2025-01-01',
-    sourceReference: `DEMO Reference — Verify latest official ${utility} / BERC retail tariff order`,
+  const residentialMeta: TariffMetadata = {
+    isDemoTariff: false,
+    effectiveDate: 'June 2026 billing month',
+    lastUpdatedDate: '2026-06-01',
+    sourceReference: `BERC Retail Electricity Tariff — Residential LT-A (${utility}, June 2026 — user-editable)`,
+  };
+
+  const nonResMeta: TariffMetadata = {
+    isDemoTariff: false,
+    effectiveDate: 'June 2026 Reference (Editable)',
+    lastUpdatedDate: '2026-06-01',
+    sourceReference: `Typical practice / BERC ${utility} reference — verify latest official BERC retail order & edit rates as needed`,
   };
 
   if (category === 'Residential') {
@@ -354,7 +371,10 @@ export function getDemoTariffPreset(
       serviceChargeBdt: 0,
       vatPercent: 5,
       vatBaseMode: 'energy_plus_demand',
-      metadata: baseMeta,
+      lifelineEnabled: true,
+      lifelineMaxUnits: 50,
+      lifelineRateBdt: 4.63,
+      metadata: residentialMeta,
       slabs: createDemoResidentialSlabs(),
     };
   }
@@ -369,9 +389,12 @@ export function getDemoTariffPreset(
       serviceChargeBdt: 0,
       vatPercent: 5,
       vatBaseMode: 'energy_plus_demand',
-      metadata: baseMeta,
+      lifelineEnabled: false,
+      lifelineMaxUnits: 50,
+      lifelineRateBdt: 4.63,
+      metadata: nonResMeta,
       slabs: [
-        { id: 'c1', label: 'All Units (Flat Commercial DEMO)', minUnit: 0, maxUnit: null, rateBdt: 13.01 },
+        { id: 'c1', label: 'All Units (Flat Commercial LT-E — Editable)', minUnit: 0, maxUnit: null, rateBdt: 13.01 },
       ],
     };
   }
@@ -386,9 +409,12 @@ export function getDemoTariffPreset(
       serviceChargeBdt: 0,
       vatPercent: 5,
       vatBaseMode: 'energy_plus_demand',
-      metadata: baseMeta,
+      lifelineEnabled: false,
+      lifelineMaxUnits: 50,
+      lifelineRateBdt: 4.63,
+      metadata: nonResMeta,
       slabs: [
-        { id: 'i1', label: 'All Units (Flat Industrial DEMO)', minUnit: 0, maxUnit: null, rateBdt: 10.76 },
+        { id: 'i1', label: 'All Units (Flat Small Industry LT-C1 — Editable)', minUnit: 0, maxUnit: null, rateBdt: 10.76 },
       ],
     };
   }
@@ -403,11 +429,14 @@ export function getDemoTariffPreset(
       serviceChargeBdt: 0,
       vatPercent: 5,
       vatBaseMode: 'energy_plus_demand',
-      metadata: baseMeta,
+      lifelineEnabled: false,
+      lifelineMaxUnits: 50,
+      lifelineRateBdt: 4.63,
+      metadata: nonResMeta,
       slabs: [
         {
           id: 'ed1',
-          label: 'All Units (Institutional DEMO)',
+          label: 'All Units (Institutional LT-D1 — Editable)',
           minUnit: 0,
           maxUnit: null,
           rateBdt: 7.55,
@@ -426,9 +455,12 @@ export function getDemoTariffPreset(
     serviceChargeBdt: 0,
     vatPercent: 5,
     vatBaseMode: 'energy_plus_demand',
+    lifelineEnabled: false,
+    lifelineMaxUnits: 50,
+    lifelineRateBdt: 4.63,
     metadata: {
-      ...baseMeta,
-      sourceReference: `Custom / DEMO Schedule — Enter your applicable ${utility} tariff`,
+      ...nonResMeta,
+      sourceReference: `Custom Schedule — Enter your applicable ${utility} / BERC tariff`,
     },
     slabs: createDemoResidentialSlabs(),
   };
@@ -621,7 +653,7 @@ export function createDefaultBillInput(): ElectricityBillInput {
     currentMeterReading: 12963,
     allowMeterRollover: false,
     meterMaxReading: 100000,
-    sanctionedLoadKW: 3,
+    sanctionedLoadKW: 2,
     demandChargePerKw: preset.demandChargePerKw,
     meterRentBdt: preset.meterRentBdt,
     fixedChargeBdt: preset.fixedChargeBdt,
@@ -630,6 +662,9 @@ export function createDefaultBillInput(): ElectricityBillInput {
     vatBaseMode: preset.vatBaseMode,
     latePaymentFeeBdt: 0,
     otherChargesBdt: 0,
+    lifelineEnabled: preset.lifelineEnabled,
+    lifelineMaxUnits: preset.lifelineMaxUnits,
+    lifelineRateBdt: preset.lifelineRateBdt,
     slabs: preset.slabs,
     tariffMetadata: preset.metadata,
     prepaid: {
@@ -887,18 +922,62 @@ export function calculateElectricityBillAudit(input: ElectricityBillInput): Elec
 
   const totalMonthlyUnits = round2(totalUnitsExact);
 
-  // 2. Progressive Slab Calculation
-  const { breakdown: slabBreakdown, energyChargeExact } = calculateProgressiveSlabs(
-    totalUnitsExact,
-    input.slabs
-  );
+  // 2. Lifeline Check (Residential LT-A: applies ONLY when total monthly units <= lifelineMaxUnits) & Progressive Slabs
+  const lifelineEnabled = input.lifelineEnabled ?? (input.category === 'Residential');
+  const lifelineMaxUnits = Math.max(0, Number.isFinite(input.lifelineMaxUnits) ? (input.lifelineMaxUnits as number) : 50);
+  const lifelineRateBdt = Math.max(0, Number.isFinite(input.lifelineRateBdt) ? (input.lifelineRateBdt as number) : 4.63);
+  const lifelineApplied =
+    input.category === 'Residential' &&
+    lifelineEnabled &&
+    totalUnitsExact > 0 &&
+    totalUnitsExact <= lifelineMaxUnits;
+
+  let slabBreakdown: SlabBreakdownItem[];
+  let energyChargeExact: number;
+
+  if (lifelineApplied) {
+    energyChargeExact = totalUnitsExact * lifelineRateBdt;
+    slabBreakdown = [
+      {
+        id: 'lifeline',
+        label: `0–${lifelineMaxUnits} Units (Lifeline Rate — All Units)`,
+        rangeText: `0–${lifelineMaxUnits} Units (Lifeline)`,
+        unitsInSlab: round2(totalUnitsExact),
+        rateBdt: lifelineRateBdt,
+        amountExact: energyChargeExact,
+        amountBdt: round2(energyChargeExact),
+      },
+    ];
+  } else {
+    const prog = calculateProgressiveSlabs(totalUnitsExact, input.slabs);
+    slabBreakdown = prog.breakdown;
+    energyChargeExact = prog.energyChargeExact;
+  }
   const energyChargeBdt = round2(energyChargeExact);
 
-  // 3. Demand Charge & Additional Charges
+  // 3. Demand Charge (always on Sanctioned Load, never on Maximum Demand) & Additional Charges
   const sanctionedLoadKW = Math.max(0, Number.isFinite(input.sanctionedLoadKW) ? input.sanctionedLoadKW : 0);
   const demandChargePerKw = Math.max(0, Number.isFinite(input.demandChargePerKw) ? input.demandChargePerKw : 0);
   const demandChargeExact = sanctionedLoadKW * demandChargePerKw;
   const demandChargeBdt = round2(demandChargeExact);
+
+  // Sanctioned-load exceedance check (appliances connected peak or implied average kW)
+  if (sanctionedLoadKW > 0) {
+    const peakApplianceKW =
+      input.calcMode === 'appliances'
+        ? round2(computedAppliances.reduce((s, a) => s + (a.watts * a.qty) / 1000, 0))
+        : 0;
+    const avgImpliedKW = round2(totalUnitsExact / (billingPeriodDays * 24));
+    if (peakApplianceKW > sanctionedLoadKW) {
+      warnings.push(
+        `Sanctioned Load Check: Simultaneous connected appliance load (${peakApplianceKW} kW) exceeds your Sanctioned Load (${sanctionedLoadKW} kW). If sustained demand exceeds sanctioned load, ${input.utility} may impose load-violation penalties or trip smart prepaid meters — consider applying for load enhancement.`
+      );
+    } else if (avgImpliedKW > sanctionedLoadKW) {
+      warnings.push(
+        `Sanctioned Load Check: Average continuous demand (${avgImpliedKW} kW) exceeds Sanctioned Load (${sanctionedLoadKW} kW). Verify your sanctioned kW on your electricity bill.`
+      );
+    }
+  }
 
   const meterRentBdt = round2(Math.max(0, Number.isFinite(input.meterRentBdt) ? input.meterRentBdt : 0));
   const fixedChargeBdt = round2(Math.max(0, Number.isFinite(input.fixedChargeBdt) ? input.fixedChargeBdt : 0));
@@ -1077,10 +1156,12 @@ export function calculateElectricityBillAudit(input: ElectricityBillInput): Elec
     .map((s) => `${s.unitsInSlab}×৳${s.rateBdt.toFixed(2)}`)
     .join(' + ');
   steps.push(
-    `2. Progressive Slab Energy Charge: ${slabExpr || '0'} = ৳${energyChargeBdt.toFixed(2)}`
+    lifelineApplied
+      ? `2. Lifeline Residential Rate (≤ ${lifelineMaxUnits} u): ${totalMonthlyUnits} × ৳${lifelineRateBdt.toFixed(2)} = ৳${energyChargeBdt.toFixed(2)}`
+      : `2. Progressive Slab Energy Charge${input.category === 'Residential' && lifelineEnabled ? ` (> ${lifelineMaxUnits} u → Lifeline OFF)` : ''}: ${slabExpr || '0'} = ৳${energyChargeBdt.toFixed(2)}`
   );
   steps.push(
-    `3. Demand Charge: ${sanctionedLoadKW} kW × ৳${demandChargePerKw}/kW = ৳${demandChargeBdt.toFixed(2)}`
+    `3. Demand Charge (on Sanctioned Load): ${sanctionedLoadKW} kW × ৳${demandChargePerKw}/kW = ৳${demandChargeBdt.toFixed(2)}`
   );
   steps.push(
     `4. ${vatFormulaText} = ৳${vatBdt.toFixed(2)}`
@@ -1145,16 +1226,87 @@ export function calculateElectricityBillAudit(input: ElectricityBillInput): Elec
     vatBaseMode: input.vatBaseMode,
     vatBaseAmountBdt,
     vatFormulaText,
+    lifelineApplied,
+    lifelineMaxUnits,
+    lifelineRateBdt,
     appliances: computedAppliances,
     slabBreakdown,
     tariffMetadata: input.tariffMetadata,
     prepaidResult,
     comparisonResult,
-    formulaSummary:
-      'Monthly Units = (W × Qty × Hrs × Days × Duty%) / 1000 | Energy = Σ(Slab Units × Slab Rate) | Total = Energy + Demand + VAT + Other Charges',
+    formulaSummary: lifelineApplied
+      ? `Lifeline (≤${lifelineMaxUnits}u): Energy = ${totalMonthlyUnits} × ৳${lifelineRateBdt.toFixed(2)} = ৳${energyChargeBdt.toFixed(2)} | Demand = ${sanctionedLoadKW}kW × ৳${demandChargePerKw} = ৳${demandChargeBdt.toFixed(2)} | VAT ${vatPercent}% = ৳${vatBdt.toFixed(2)} | Total = ৳${estimatedMonthlyBillBdt.toFixed(2)}`
+      : `Energy = Σ(Slab Units × Rate) = ৳${energyChargeBdt.toFixed(2)} | Demand = ${sanctionedLoadKW}kW × ৳${demandChargePerKw} = ৳${demandChargeBdt.toFixed(2)} | VAT ${vatPercent}% = ৳${vatBdt.toFixed(2)} | Total = ৳${estimatedMonthlyBillBdt.toFixed(2)}`,
     steps,
     recommendationEn,
     recommendationBn,
+  };
+}
+
+export interface PerFlatVsSingleMeterResult {
+  numFlats: number;
+  unitsPerFlat: number;
+  totalUnits: number;
+  sanctionedPerFlatKW: number;
+  totalSanctionedKW: number;
+  perFlatBillEachBdt: number;
+  totalSeparateMetersBdt: number;
+  singleMeterTotalBdt: number;
+  monthlySavingsWithSeparateBdt: number;
+  annualSavingsWithSeparateBdt: number;
+  formulaText: string;
+}
+
+/**
+ * Compares N individual residential flat meters vs 1 combined single building meter
+ * under progressive BERC slabs (shows why separate flat meters save significant money in BD).
+ */
+export function comparePerFlatVsSingleMeter(params: {
+  baseInput: ElectricityBillInput;
+  numFlats: number;
+  unitsPerFlat: number;
+  sanctionedPerFlatKW: number;
+}): PerFlatVsSingleMeterResult {
+  const numFlats = Math.max(2, Math.round(params.numFlats || 2));
+  const unitsPerFlat = Math.max(1, params.unitsPerFlat || 100);
+  const sanctionedPerFlatKW = Math.max(0.5, params.sanctionedPerFlatKW || 2);
+  const totalUnits = round2(numFlats * unitsPerFlat);
+  const totalSanctionedKW = round2(numFlats * sanctionedPerFlatKW);
+
+  const flatReport = calculateElectricityBillAudit({
+    ...params.baseInput,
+    calcMode: 'direct_units',
+    directSubMode: 'total_units',
+    directTotalUnits: unitsPerFlat,
+    sanctionedLoadKW: sanctionedPerFlatKW,
+  });
+
+  const singleReport = calculateElectricityBillAudit({
+    ...params.baseInput,
+    calcMode: 'direct_units',
+    directSubMode: 'total_units',
+    directTotalUnits: totalUnits,
+    sanctionedLoadKW: totalSanctionedKW,
+  });
+
+  const perFlatBillEachBdt = flatReport.estimatedMonthlyBillBdt;
+  const totalSeparateMetersBdt = round2(perFlatBillEachBdt * numFlats);
+  const singleMeterTotalBdt = singleReport.estimatedMonthlyBillBdt;
+  const monthlySavingsWithSeparateBdt = round2(singleMeterTotalBdt - totalSeparateMetersBdt);
+  const annualSavingsWithSeparateBdt = round2(monthlySavingsWithSeparateBdt * 12);
+
+  return {
+    numFlats,
+    unitsPerFlat,
+    totalUnits,
+    sanctionedPerFlatKW,
+    totalSanctionedKW,
+    perFlatBillEachBdt,
+    totalSeparateMetersBdt,
+    singleMeterTotalBdt,
+    monthlySavingsWithSeparateBdt,
+    annualSavingsWithSeparateBdt,
+    formulaText: `Separate (${numFlats} × ${unitsPerFlat}u @ ৳${perFlatBillEachBdt.toFixed(2)}) = ৳${totalSeparateMetersBdt.toFixed(2)} vs Single Meter (${totalUnits}u) = ৳${singleMeterTotalBdt.toFixed(2)} → Difference = ৳${monthlySavingsWithSeparateBdt.toFixed(2)}/mo`,
   };
 }
 

@@ -9,6 +9,7 @@ import type {
 export interface ProjectOverviewMetrics {
   totalConnectedKw: number;
   maxDemandKw: number;
+  designLoadKw: number;
   designLoadKva: number;
   transformerKvaLabel: string;
   generatorKvaLabel: string;
@@ -22,6 +23,19 @@ function parseFirstNumber(text: string | undefined): number | null {
   const match = String(text).replace(/,/g, '').match(/-?\d+(\.\d+)?/);
   if (!match) return null;
   const num = parseFloat(match[0]);
+  return Number.isFinite(num) ? num : null;
+}
+
+function parseUnitNumber(text: string | undefined, unit: 'kw' | 'kva'): number | null {
+  if (!text) return null;
+  const cleaned = String(text).replace(/,/g, '');
+  const regex =
+    unit === 'kva'
+      ? /(-?\d+(?:\.\d+)?)\s*kva\b/i
+      : /(-?\d+(?:\.\d+)?)\s*kw\b/i;
+  const match = cleaned.match(regex);
+  if (!match) return null;
+  const num = parseFloat(match[1]);
   return Number.isFinite(num) ? num : null;
 }
 
@@ -45,6 +59,7 @@ export function computeProjectOverviewMetrics(
 ): ProjectOverviewMetrics {
   let totalConnectedKw = 0;
   let maxDemandKw = 0;
+  let designLoadKw = 0;
   let designLoadKva = 0;
   let transformerKvaLabel = 'Not calculated';
   let generatorKvaLabel = 'Not calculated';
@@ -53,14 +68,25 @@ export function computeProjectOverviewMetrics(
 
   for (const c of calcs) {
     if (c.calculatorId === 'load') {
-      const conn = parseFirstNumber(findMetricValue(c, ['connected load', 'total connected']));
-      const md = parseFirstNumber(findMetricValue(c, ['max demand', 'maximum demand']));
-      const dKva = parseFirstNumber(
-        findMetricValue(c, ['design load', 'design kva', 'final design'])
-      );
+      const connVal = findMetricValue(c, ['connected load', 'total connected']);
+      const mdVal = findMetricValue(c, ['max demand', 'maximum demand']);
+      const designVal = findMetricValue(c, ['design load', 'final design', 'design kva']);
+
+      const conn = parseUnitNumber(connVal, 'kw') ?? parseFirstNumber(connVal);
+      const md = parseUnitNumber(mdVal, 'kw') ?? parseFirstNumber(mdVal);
+      const dKw = parseUnitNumber(designVal, 'kw');
+      const dKva = parseUnitNumber(designVal, 'kva');
+
       if (conn !== null) totalConnectedKw += conn;
       if (md !== null) maxDemandKw += md;
+      if (dKw !== null) {
+        designLoadKw += dKw;
+      } else if (dKva === null) {
+        const fallback = parseFirstNumber(designVal);
+        if (fallback !== null) designLoadKw += fallback;
+      }
       if (dKva !== null) designLoadKva += dKva;
+
       if (c.projectPayload?.rooms) {
         totalFeeders += c.projectPayload.rooms.length;
       } else {
@@ -83,6 +109,7 @@ export function computeProjectOverviewMetrics(
   return {
     totalConnectedKw: Number(totalConnectedKw.toFixed(2)),
     maxDemandKw: Number(maxDemandKw.toFixed(2)),
+    designLoadKw: Number(designLoadKw.toFixed(2)),
     designLoadKva: Number(designLoadKva.toFixed(2)),
     transformerKvaLabel,
     generatorKvaLabel,
@@ -153,6 +180,7 @@ export function exportMasterProjectExcel(
     ['Project Overview KPIs', 'Value'],
     ['Total Connected Load (kW)', metrics.totalConnectedKw > 0 ? metrics.totalConnectedKw : 'Not calculated'],
     ['Maximum Demand (kW)', metrics.maxDemandKw > 0 ? metrics.maxDemandKw : 'Not calculated'],
+    ['Design Load (kW)', metrics.designLoadKw > 0 ? metrics.designLoadKw : 'Not calculated'],
     ['Design Load (kVA)', metrics.designLoadKva > 0 ? metrics.designLoadKva : 'Not calculated'],
     ['Transformer Capacity', metrics.transformerKvaLabel],
     ['Generator Capacity', metrics.generatorKvaLabel],
@@ -385,8 +413,14 @@ export function exportMasterProjectPdf(
       ],
       [
         'Design Load',
-        metrics.designLoadKva > 0 ? `${metrics.designLoadKva} kVA` : 'Not calculated',
-        'Includes user-selected safety/spare factor',
+        metrics.designLoadKw > 0
+          ? metrics.designLoadKva > 0
+            ? `${metrics.designLoadKw} kW (${metrics.designLoadKva} kVA)`
+            : `${metrics.designLoadKw} kW`
+          : metrics.designLoadKva > 0
+          ? `${metrics.designLoadKva} kVA`
+          : 'Not calculated',
+        'Includes user-selected safety/spare factor (kW active & kVA apparent)',
       ],
       ['Transformer Capacity', sanitizeAscii(metrics.transformerKvaLabel), 'From Substation Design module'],
       ['Generator Capacity', sanitizeAscii(metrics.generatorKvaLabel), 'From Generator Sizing module'],

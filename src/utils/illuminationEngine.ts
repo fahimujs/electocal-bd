@@ -101,6 +101,9 @@ export interface IlluminationInput {
   utilizationFactor: number;
   maintenanceFactor: number;
 
+  // Layout selection mode: 'exact_min' (default: exact ceil(N) fixtures) or 'symmetrical_grid' (optional symmetric grid)
+  layoutMode?: 'exact_min' | 'symmetrical_grid';
+
   // Optional manual grid override (0 or null = auto-suggest)
   overrideRows?: number | null;
   overrideCols?: number | null;
@@ -162,7 +165,22 @@ export interface IlluminationReport {
   luminousEfficacyLmPerW: number;
   utilizationFactor: number;
   maintenanceFactor: number;
+  totalLumensRequired: number;
   exactFixturesRequired: number;
+  minFixturesRequired: number;
+  layoutMode: 'exact_min' | 'symmetrical_grid';
+  exactMinOption: {
+    rows: number;
+    cols: number;
+    fixtureCount: number;
+    achievedLux: number;
+  };
+  symmetricalOption: {
+    rows: number;
+    cols: number;
+    fixtureCount: number;
+    achievedLux: number;
+  };
   recommendedFixtures: number;
   gridRows: number;
   gridCols: number;
@@ -748,14 +766,55 @@ export function calculateIlluminationAudit(input: IlluminationInput): Illuminati
   const watts = Math.max(1, input.lampWattageW);
   const targetLux = Math.max(1, input.targetLux);
 
-  // Lumen Method: N = (E × A) / (F × UF × MF)
-  const exactFixturesRequired = round2(safeDivide(targetLux * areaM2, lumens * uf * mf, 0));
-  const autoGrid = suggestSymmetricalGrid(Math.ceil(exactFixturesRequired), safeL, safeW);
+  // Lumen Method: Total Lumens Required = (E × A) / (UF × MF); N = Total Lumens / F
+  const totalLumensRequired = round2(safeDivide(targetLux * areaM2, uf * mf, 0));
+  const exactFixturesRequired = round2(safeDivide(totalLumensRequired, lumens, 0));
+  const minFixturesRequired = Math.max(1, Math.ceil(exactFixturesRequired));
+
+  // Option A: Exact minimum fixture count layout (rows * cols === minFixturesRequired)
+  const roomAspect = safeL / Math.max(safeW, 0.1);
+  let bestExactRows = 1;
+  let bestExactCols = minFixturesRequired;
+  let bestExactDiff = Infinity;
+  for (let r = 1; r <= minFixturesRequired; r++) {
+    if (minFixturesRequired % r !== 0) continue;
+    const c = minFixturesRequired / r;
+    const diff = Math.abs(c / r - roomAspect);
+    if (diff < bestExactDiff) {
+      bestExactDiff = diff;
+      bestExactRows = r;
+      bestExactCols = c;
+    }
+  }
+  const exactMinOption = {
+    rows: bestExactRows,
+    cols: bestExactCols,
+    fixtureCount: minFixturesRequired,
+    achievedLux: round2(safeDivide(minFixturesRequired * lumens * uf * mf, areaM2, 0)),
+  };
+
+  // Option B: Optional symmetrical rectangular grid (may add fixtures for even spacing)
+  const symGrid = suggestSymmetricalGrid(minFixturesRequired, safeL, safeW);
+  const symCount = symGrid.rows * symGrid.cols;
+  const symmetricalOption = {
+    rows: symGrid.rows,
+    cols: symGrid.cols,
+    fixtureCount: symCount,
+    achievedLux: round2(safeDivide(symCount * lumens * uf * mf, areaM2, 0)),
+  };
+
+  const layoutMode: 'exact_min' | 'symmetrical_grid' =
+    input.layoutMode === 'symmetrical_grid' ? 'symmetrical_grid' : 'exact_min';
+  const activeAutoOption = layoutMode === 'symmetrical_grid' ? symmetricalOption : exactMinOption;
 
   const gridRows =
-    input.overrideRows && input.overrideRows >= 1 ? Math.round(input.overrideRows) : autoGrid.rows;
+    input.overrideRows && input.overrideRows >= 1
+      ? Math.round(input.overrideRows)
+      : activeAutoOption.rows;
   const gridCols =
-    input.overrideCols && input.overrideCols >= 1 ? Math.round(input.overrideCols) : autoGrid.cols;
+    input.overrideCols && input.overrideCols >= 1
+      ? Math.round(input.overrideCols)
+      : activeAutoOption.cols;
   const recommendedFixtures = gridRows * gridCols;
 
   const totalLumensInstalled = Math.round(recommendedFixtures * lumens);
@@ -931,15 +990,15 @@ export function calculateIlluminationAudit(input: IlluminationInput): Illuminati
     ],
   };
 
-  const formulaUsed = `N = (E × A) / (F × UF × MF) = (${targetLux} × ${areaM2}) / (${lumens} × ${uf} × ${mf}) = ${exactFixturesRequired} → ${recommendedFixtures} fixtures (${gridRows}×${gridCols})`;
+  const formulaUsed = `Φ_req = (E × A) / (UF × MF) = (${targetLux} × ${areaM2}) / (${uf} × ${mf}) = ${totalLumensRequired} lm  |  N = ${totalLumensRequired} / ${lumens} = ${exactFixturesRequired} → ${minFixturesRequired} min (chosen: ${recommendedFixtures} fixtures, ${gridRows}×${gridCols} → ${estimatedAverageLux} Lux)`;
 
   const steps: string[] = [
     `1. Room Area A = ${safeL} m × ${safeW} m = ${areaM2} m² (${areaSqFt} sq.ft)`,
     `2. Mounting Height above Work Plane hm = ${safeH} − ${workingPlaneHeightM}${suspensionDropM > 0 ? ` − ${suspensionDropM}` : ''} = ${hm} m | Room Index K = (${safeL}×${safeW}) / (${hm}×(${safeL}+${safeW})) = ${roomIndexK}`,
-    `3. Lumen Method: N = (${targetLux} × ${areaM2}) / (${lumens} × ${uf} × ${mf}) = ${exactFixturesRequired} → Grid ${gridRows} rows × ${gridCols} cols = ${recommendedFixtures} fixtures`,
-    `4. Estimated Average Illuminance: E_avg = (${recommendedFixtures} × ${lumens} × ${uf} × ${mf}) / ${areaM2} = ${estimatedAverageLux} Lux`,
-    `5. Total Lighting Load = ${recommendedFixtures} × ${watts} W = ${totalLightingWatts} W | Power Density = ${powerDensityWPerM2} W/m²`,
-    `6. Fixture Spacing: Sx = ${spacingX_m} m, Sy = ${spacingY_m} m (Wall offset ${wallOffsetX_m} m × ${wallOffsetY_m} m) | SHR = ${actualSHR} (guideline ≤ ${maxRecommendedSHR})`,
+    `3. Total Required Lumens Φ_req = (${targetLux} × ${areaM2}) / (${uf} × ${mf}) = ${totalLumensRequired} lm`,
+    `4. Exact Fixtures Needed N = ${totalLumensRequired} / ${lumens} = ${exactFixturesRequired} → Minimum ${minFixturesRequired} fixtures (${exactMinOption.rows}×${exactMinOption.cols}, ${exactMinOption.achievedLux} Lux)${symmetricalOption.fixtureCount !== minFixturesRequired ? ` | Optional Symmetrical Grid: ${symmetricalOption.fixtureCount} fixtures (${symmetricalOption.rows}×${symmetricalOption.cols}, ${symmetricalOption.achievedLux} Lux)` : ''}`,
+    `5. Chosen Layout (${gridRows}×${gridCols} = ${recommendedFixtures} fixtures): Achieved E_avg = (${recommendedFixtures} × ${lumens} × ${uf} × ${mf}) / ${areaM2} = ${estimatedAverageLux} Lux`,
+    `6. Total Lighting Load = ${recommendedFixtures} × ${watts} W = ${totalLightingWatts} W | Power Density = ${powerDensityWPerM2} W/m² | Spacing ${spacingX_m} m × ${spacingY_m} m (SHR = ${actualSHR} vs ≤ ${maxRecommendedSHR})`,
   ];
 
   const recommendationEn = `Install ${recommendedFixtures} × ${watts}W (${lumens} lm) luminaires in a ${gridRows}×${gridCols} grid (${spacingX_m}m × ${spacingY_m}m spacing) for an estimated average ${estimatedAverageLux} Lux (${powerDensityWPerM2} W/m²). ${
@@ -972,7 +1031,12 @@ export function calculateIlluminationAudit(input: IlluminationInput): Illuminati
     luminousEfficacyLmPerW,
     utilizationFactor: uf,
     maintenanceFactor: mf,
+    totalLumensRequired,
     exactFixturesRequired,
+    minFixturesRequired,
+    layoutMode,
+    exactMinOption,
+    symmetricalOption,
     recommendedFixtures,
     gridRows,
     gridCols,

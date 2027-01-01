@@ -23,7 +23,9 @@ import {
   STARTER_DEFAULTS,
 } from '../utils/generatorEngine';
 import { CalculatorShell } from '../components/CalculatorShell';
+import { DecimalInput } from '../components/DecimalInput';
 import { MathFormula } from '../components/MathFormula';
+import { STANDARD_GENERATOR_KVA } from '../data/bnbcData';
 
 interface GeneratorPageProps {
   isFavourite: boolean;
@@ -78,6 +80,17 @@ export function GeneratorPage({
 
   const [fuelCurve, setFuelCurve] = useState<GeneratorFuelCurveConfig>(DEFAULT_FUEL_CURVE);
   const [showFuelConfig, setShowFuelConfig] = useState(false);
+  const [standardSizesText, setStandardSizesText] = useState(() =>
+    STANDARD_GENERATOR_KVA.join(', ')
+  );
+
+  const parsedStandardSizes = useMemo(() => {
+    const nums = standardSizesText
+      .split(/[,\s]+/)
+      .map((s) => parseFloat(s))
+      .filter((n) => Number.isFinite(n) && n > 0);
+    return nums.length > 0 ? nums : [...STANDARD_GENERATOR_KVA];
+  }, [standardSizesText]);
 
   // Expandable detail sections
   const [openDetails, setOpenDetails] = useState<Record<string, boolean>>({
@@ -104,6 +117,7 @@ export function GeneratorPage({
       alternatorXdpp: parseFloat(alternatorXdpp) || 0.14,
       ambientDeratingFactor: parseFloat(ambientDeratingFactor) || 1.0,
       fuelCurve,
+      standardSizesKva: parsedStandardSizes,
     });
   }, [
     projectName,
@@ -116,6 +130,7 @@ export function GeneratorPage({
     alternatorXdpp,
     ambientDeratingFactor,
     fuelCurve,
+    parsedStandardSizes,
   ]);
 
   const handleAddLoad = () => {
@@ -467,15 +482,14 @@ export function GeneratorPage({
                       </td>
                       <td className="py-1.5 px-1 min-w-[110px]">
                         <div className="flex gap-1">
-                          <input
-                            type="number"
-                            step="any"
-                            min={0}
+                          <DecimalInput
                             value={item.powerValue}
-                            onChange={(e) =>
-                              handleUpdateLoad(item.id, {
-                                powerValue: Math.max(0, parseFloat(e.target.value) || 0),
-                              })
+                            min={0}
+                            fallback={0}
+                            emptyWhenZero
+                            placeholder="0"
+                            onChange={(val) =>
+                              handleUpdateLoad(item.id, { powerValue: val })
                             }
                             aria-label={`${item.name} power`}
                             className="w-16 h-8 px-1.5 rounded bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-right font-mono-num"
@@ -494,17 +508,12 @@ export function GeneratorPage({
                         </div>
                       </td>
                       <td className="py-1.5 px-1 w-16">
-                        <input
-                          type="number"
-                          step="0.01"
+                        <DecimalInput
+                          value={item.pf}
                           min={0.2}
                           max={1}
-                          value={item.pf}
-                          onChange={(e) =>
-                            handleUpdateLoad(item.id, {
-                              pf: Math.min(1, Math.max(0.2, parseFloat(e.target.value) || 0.85)),
-                            })
-                          }
+                          fallback={0.85}
+                          onChange={(val) => handleUpdateLoad(item.id, { pf: val })}
                           aria-label={`${item.name} PF`}
                           className="w-full h-8 px-1.5 rounded bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-right font-mono-num"
                         />
@@ -524,16 +533,13 @@ export function GeneratorPage({
                         />
                       </td>
                       <td className="py-1.5 px-1 w-16">
-                        <input
-                          type="number"
-                          step="0.05"
+                        <DecimalInput
+                          value={item.demandFactor}
                           min={0.1}
                           max={1}
-                          value={item.demandFactor}
-                          onChange={(e) =>
-                            handleUpdateLoad(item.id, {
-                              demandFactor: Math.min(1, Math.max(0.1, parseFloat(e.target.value) || 1)),
-                            })
+                          fallback={1}
+                          onChange={(val) =>
+                            handleUpdateLoad(item.id, { demandFactor: val })
                           }
                           aria-label={`${item.name} demand factor`}
                           className="w-full h-8 px-1.5 rounded bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-right font-mono-num"
@@ -558,16 +564,13 @@ export function GeneratorPage({
                         </select>
                       </td>
                       <td className="py-1.5 px-1 w-16">
-                        <input
-                          type="number"
-                          step="0.1"
+                        <DecimalInput
+                          value={item.lockedRotorMultiplier}
                           min={1}
                           max={10}
-                          value={item.lockedRotorMultiplier}
-                          onChange={(e) =>
-                            handleUpdateLoad(item.id, {
-                              lockedRotorMultiplier: Math.max(1, parseFloat(e.target.value) || 1),
-                            })
+                          fallback={1}
+                          onChange={(val) =>
+                            handleUpdateLoad(item.id, { lockedRotorMultiplier: val })
                           }
                           aria-label={`${item.name} LRC multiplier`}
                           className="w-full h-8 px-1.5 rounded bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-right font-mono-num"
@@ -655,6 +658,16 @@ export function GeneratorPage({
               onClick={() => {
                 setProjectName('');
                 setLoads([createBlankGeneratorLoad()]);
+                setIncludeNonEssential(false);
+                setSystemVoltageV('415');
+                setGenRatedPF('0.80');
+                setMaxContinuousLoadingPct('80');
+                setMaxAllowedVoltageDipPct('20');
+                setAlternatorXdpp('0.14');
+                setAmbientDeratingFactor('1.00');
+                setFuelCurve(DEFAULT_FUEL_CURVE);
+                setStandardSizesText(STANDARD_GENERATOR_KVA.join(', '));
+                setErrorMsg(null);
               }}
               className="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1 cursor-pointer"
             >
@@ -664,10 +677,23 @@ export function GeneratorPage({
           </div>
         </div>
 
-        {/* Configurable Fuel Curve Drawer */}
+        {/* Configurable Fuel Curve & Standard kVA Sizes Drawer */}
         {showFuelConfig && (
           <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-4 space-y-3 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-1">
+              <label htmlFor="dg-sizes" className="block font-bold text-[#0B1F3A] dark:text-white">
+                Standard Generator kVA Size List (Editable — includes 63, 75, 160, 225, 315 kVA)
+              </label>
+              <input
+                id="dg-sizes"
+                type="text"
+                value={standardSizesText}
+                onChange={(e) => setStandardSizesText(e.target.value)}
+                className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono-num text-xs"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
               <p className="font-bold text-[#0B1F3A] dark:text-white">
                 Configurable Diesel Fuel Consumption Curve (L/kWh)
               </p>
@@ -697,16 +723,15 @@ export function GeneratorPage({
               ).map(([lbl, key]) => (
                 <label key={key} className="space-y-1">
                   <span className="text-slate-600 dark:text-slate-300 font-semibold">{lbl}</span>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0.15"
-                    max="0.7"
+                  <DecimalInput
                     value={fuelCurve[key]}
-                    onChange={(e) =>
+                    min={0.15}
+                    max={0.7}
+                    fallback={0.27}
+                    onChange={(val) =>
                       setFuelCurve((f) => ({
                         ...f,
-                        [key]: Math.max(0.15, parseFloat(e.target.value) || 0.27),
+                        [key]: val,
                       }))
                     }
                     className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono-num"
@@ -806,6 +831,20 @@ export function GeneratorPage({
                 <p className="text-[11px] font-mono-num text-slate-500">
                   Gen FLC: {result.generatorFLCAmps} A @ {systemVoltageV}V
                 </p>
+              </div>
+            </div>
+
+            {/* Substituted Hand-Verification Formulas & Standard Size List */}
+            <div className="mx-5 mb-4 p-3.5 rounded-xl bg-slate-900 dark:bg-slate-950 text-slate-100 border border-slate-700/70 space-y-1.5 text-[11px] font-mono-num">
+              <div className="text-[10px] font-sans font-bold uppercase tracking-wider text-amber-300">
+                Substituted Verification Formulas (Largest Motor Starting &amp; Standard kVA Selection)
+              </div>
+              <div>• {result.substitutedFormulas.continuousKw}</div>
+              <div>• {result.substitutedFormulas.continuousKva}</div>
+              <div>• {result.substitutedFormulas.motorStartDip}</div>
+              <div>• {result.substitutedFormulas.ats}</div>
+              <div className="text-[10px] font-sans text-slate-300 pt-1 border-t border-slate-800">
+                Standard kVA list used ({result.availableStandardSizesKva.length} ratings): {result.availableStandardSizesKva.join(', ')} kVA
               </div>
             </div>
 
