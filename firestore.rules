@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Blueprint synced verbatim with firebase-blueprint.json
+    function isValidSupportTicket(data) {
+      return data.keys().hasAll([
+          'ticketCode',
+          'category',
+          'title',
+          'description',
+          'contactEmail',
+          'contactPhone',
+          'socialLink',
+          'status',
+          'adminNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ticketCode',
+          'category',
+          'title',
+          'description',
+          'contactEmail',
+          'contactPhone',
+          'socialLink',
+          'status',
+          'adminNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ticketCode is string
+        && data.ticketCode.size() >= 4
+        && data.ticketCode.size() <= 24
+        && data.ticketCode.matches('^[A-Z0-9\\-]+$')
+        && data.category is string
+        && data.category.size() >= 2
+        && data.category.size() <= 60
+        && data.title is string
+        && data.title.size() >= 3
+        && data.title.size() <= 140
+        && data.description is string
+        && data.description.size() >= 5
+        && data.description.size() <= 2000
+        && data.contactEmail is string
+        && data.contactEmail.size() <= 120
+        && data.contactPhone is string
+        && data.contactPhone.size() <= 30
+        && data.socialLink is string
+        && data.socialLink.size() <= 300
+        && data.socialLink.matches('^$|^https?://.+')
+        && data.status is string
+        && data.status in ['open', 'in_progress', 'resolved']
+        && data.adminNote is string
+        && data.adminNote.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Admin registry collection remains locked against all client writes/reads
+    match /admins/{adminUid} {
+      allow read, write: if false;
+    }
+
+    // Open-access support tickets collection (password-gated by /admin server session)
+    // Enforces strict schema, field bounds, URL scheme safety, server timestamps, and query limit.
+    match /support_tickets/{ticketId} {
+      allow get: if isValidId(ticketId);
+      allow list: if request.query.limit <= 200;
+
+      allow create: if isValidId(ticketId)
+        && isValidSupportTicket(incoming())
+        && incoming().status == 'open'
+        && incoming().adminNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(ticketId)
+        && isValidSupportTicket(incoming())
+        && incoming().ticketCode == existing().ticketCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+
+      allow delete: if isValidId(ticketId);
+    }
+  }
+}

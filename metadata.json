@@ -1,0 +1,6 @@
+{
+  "name": "ElectroCalc BD",
+  "description": "BNBC 2020 electrical engineering calculation suite for students and engineers in Bangladesh: load calculation, cable sizing, breaker sizing, substation design, PFI, motor, generator, solar, earthing, energy bill, and illumination.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,115 @@
+{
+  "entities": {
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "User-submitted bug report, calculation mistake, or support ticket submitted through the ElectroCalc BD support chat widget.",
+      "type": "object",
+      "properties": {
+        "ticketCode": {
+          "type": "string",
+          "description": "Human-readable ticket token such as EC-849201",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "description": "Calculator section or area where the issue was found",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "title": {
+          "type": "string",
+          "description": "Short summary of the mistake or issue",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed explanation of what is wrong and why",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "contactEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Optional reporter email address (empty string if omitted)",
+          "maxLength": 120
+        },
+        "contactPhone": {
+          "type": "string",
+          "description": "Optional reporter phone or WhatsApp number (empty string if omitted)",
+          "maxLength": 30
+        },
+        "socialLink": {
+          "type": "string",
+          "format": "uri",
+          "description": "Optional social profile or screenshot link starting with http:// or https:// (empty string if omitted)",
+          "maxLength": 300,
+          "pattern": "^$|^https?://.+"
+        },
+        "status": {
+          "type": "string",
+          "description": "Resolution workflow status",
+          "enum": ["open", "in_progress", "resolved"]
+        },
+        "adminNote": {
+          "type": "string",
+          "description": "Optional internal note or fix summary added by the admin",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the ticket was submitted"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the ticket was last updated"
+        }
+      },
+      "required": [
+        "ticketCode",
+        "category",
+        "title",
+        "description",
+        "contactEmail",
+        "contactPhone",
+        "socialLink",
+        "status",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator registry record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified administrator email address",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Support & bug tickets stored in Firestore with strict schema validation, query limit <= 200, and server-verified /admin passcode gate."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Server-managed administrator role records; users may only read their own record."
+    }
+  }
+}
