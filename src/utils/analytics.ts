@@ -14,20 +14,10 @@ declare global {
 
 export const DEFAULT_GA_MEASUREMENT_ID = 'G-N9PSNESJCR';
 
-const GA_ID_PATTERN = /^G-[A-Z0-9]{6,16}$/i;
-
 let analyticsInitialized = false;
 let skippedInitialPageView = false;
 
 export function getConfiguredGaMeasurementId(): string {
-  const raw =
-    typeof import.meta !== 'undefined' && import.meta.env
-      ? (import.meta.env.VITE_GA_MEASUREMENT_ID as string | undefined)
-      : undefined;
-  const trimmed = raw?.trim() ?? '';
-  if (trimmed && GA_ID_PATTERN.test(trimmed)) {
-    return trimmed;
-  }
   return DEFAULT_GA_MEASUREMENT_ID;
 }
 

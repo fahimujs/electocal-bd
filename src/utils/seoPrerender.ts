@@ -167,18 +167,11 @@ export function renderPrerenderedHtmlPage(
     `<meta name="twitter:image" content="${escapeAttr(OG_IMAGE_URL)}" />`
   );
 
-  // Active Google Search Console verification tag (never commented out)
-  const gscToken = options?.gscVerification?.trim() || DEFAULT_GSC_VERIFICATION;
+  // Hardcoded active Google Search Console verification tag (never commented out)
   replaceMeta(
     /<meta\s+name="google-site-verification"[^>]*>/i,
-    `<meta name="google-site-verification" content="${escapeAttr(gscToken)}" />`
+    `<meta name="google-site-verification" content="${DEFAULT_GSC_VERIFICATION}" />`
   );
-
-  // Sync GA4 Measurement ID if overridden via env (defaults to G-N9PSNESJCR)
-  const gaId = options?.gaMeasurementId?.trim() || DEFAULT_GA_ID;
-  if (gaId && gaId !== DEFAULT_GA_ID) {
-    html = html.replace(new RegExp(DEFAULT_GA_ID, 'g'), escapeAttr(gaId));
-  }
 
   // Replace JSON-LD structured data script
   const ldScriptTag = `<script id="electrocalc-ld-json" type="application/ld+json">${ldJson}</script>`;
