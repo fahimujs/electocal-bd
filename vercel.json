@@ -21,6 +21,38 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/electricity-bill",
+      "destination": "/bill-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/prepaid-recharge",
+      "destination": "/prepaid-meter",
+      "permanent": true
+    },
+    {
+      "source": "/substation-design",
+      "destination": "/substation-calculation",
+      "permanent": true
+    },
+    {
+      "source": "/cable-sizing",
+      "destination": "/cable-size",
+      "permanent": true
+    },
+    {
+      "source": "/house-wiring-cost",
+      "destination": "/wiring-cost",
+      "permanent": true
+    },
+    {
+      "source": "/generator-fuel-cost",
+      "destination": "/generator-fuel",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/projects",

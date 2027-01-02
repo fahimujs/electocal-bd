@@ -1,2 +1,8 @@
-/api/admin/*  /.netlify/functions/admin/:splat  200
-/*            /index.html                       200
+/electricity-bill     /bill-calculator         301!
+/prepaid-recharge     /prepaid-meter           301!
+/substation-design    /substation-calculation  301!
+/cable-sizing         /cable-size              301!
+/house-wiring-cost    /wiring-cost             301!
+/generator-fuel-cost  /generator-fuel          301!
+/api/admin/*          /.netlify/functions/admin/:splat  200
+/*                    /index.html              200

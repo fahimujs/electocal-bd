@@ -10,6 +10,43 @@
   directory = "netlify/functions"
   node_bundler = "esbuild"
 
+# Permanent 301 SEO redirects for legacy calculator slugs (mirrors vercel.json)
+[[redirects]]
+  from = "/electricity-bill"
+  to = "/bill-calculator"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/prepaid-recharge"
+  to = "/prepaid-meter"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/substation-design"
+  to = "/substation-calculation"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/cable-sizing"
+  to = "/cable-size"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/house-wiring-cost"
+  to = "/wiring-cost"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/generator-fuel-cost"
+  to = "/generator-fuel"
+  status = 301
+  force = true
+
 # Route /api/admin/* to the Netlify serverless function
 [[redirects]]
   from = "/api/admin/*"
@@ -57,3 +94,14 @@
   for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+# Weekly cache with stale-while-revalidate for OG image and icons
+[[headers]]
+  for = "/og-image.jpg"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/icon.svg"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, stale-while-revalidate=86400"

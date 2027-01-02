@@ -73,11 +73,11 @@ export function SeoGuideSection({ pageId }: SeoGuideSectionProps) {
                     <CalcIcon name={item.iconName} className="w-4 h-4" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#0B1F3A] dark:text-white group-hover:text-amber-700 dark:group-hover:text-amber-300 truncate">
-                      {item.title}
-                    </p>
-                    <p className="font-bangla text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    <p className="font-bangla text-xs font-bold text-[#0B1F3A] dark:text-white group-hover:text-amber-700 dark:group-hover:text-amber-300 truncate">
                       {item.bnTitle}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                      {item.title}
                     </p>
                   </div>
                 </div>

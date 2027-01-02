@@ -32,7 +32,7 @@ export function renderPrerenderedBodyHtml(pageId: PageId): string {
     .map((relId) => {
       const target = SEO_PAGES[relId];
       if (!target) return '';
-      return `<li><a href="${escapeAttr(target.path)}">${escapeHtml(target.h1)}</a> — ${escapeHtml(target.bnSubtitle)}</li>`;
+      return `<li><a href="${escapeAttr(target.path)}">${escapeHtml(target.bnSubtitle)} — ${escapeHtml(target.h1)}</a></li>`;
     })
     .filter(Boolean)
     .join('\n          ');
@@ -92,10 +92,13 @@ export function renderPrerenderedBodyHtml(pageId: PageId): string {
     </div>`;
 }
 
+export const DEFAULT_GSC_VERIFICATION = 'pHfhXFcDTzPiEPviQUPId1SxDYUaT1YelgbvIbsi2Vo';
+export const DEFAULT_GA_ID = 'G-N9PSNESJCR';
+
 export function renderPrerenderedHtmlPage(
   baseHtml: string,
   pageId: PageId,
-  options?: { gscVerification?: string }
+  options?: { gscVerification?: string; gaMeasurementId?: string }
 ): string {
   const page = SEO_PAGES[pageId] ?? SEO_PAGES.home;
   const canonicalUrl = `${CANONICAL_DOMAIN}${page.path}`;
@@ -164,13 +167,17 @@ export function renderPrerenderedHtmlPage(
     `<meta name="twitter:image" content="${escapeAttr(OG_IMAGE_URL)}" />`
   );
 
-  // Optional Google Search Console verification tag (only injected if owner supplies real token via env)
-  const gscToken = options?.gscVerification?.trim();
-  if (gscToken) {
-    replaceMeta(
-      /<meta\s+name="google-site-verification"[^>]*>/i,
-      `<meta name="google-site-verification" content="${escapeAttr(gscToken)}" />`
-    );
+  // Active Google Search Console verification tag (never commented out)
+  const gscToken = options?.gscVerification?.trim() || DEFAULT_GSC_VERIFICATION;
+  replaceMeta(
+    /<meta\s+name="google-site-verification"[^>]*>/i,
+    `<meta name="google-site-verification" content="${escapeAttr(gscToken)}" />`
+  );
+
+  // Sync GA4 Measurement ID if overridden via env (defaults to G-N9PSNESJCR)
+  const gaId = options?.gaMeasurementId?.trim() || DEFAULT_GA_ID;
+  if (gaId && gaId !== DEFAULT_GA_ID) {
+    html = html.replace(new RegExp(DEFAULT_GA_ID, 'g'), escapeAttr(gaId));
   }
 
   // Replace JSON-LD structured data script
@@ -197,7 +204,7 @@ export function getPrerenderablePageIds(): PageId[] {
     .map((p) => p.id);
 }
 
-export function generateSitemapXml(lastModIso = '2026-06-01'): string {
+export function generateSitemapXml(lastModIso = '2026-06-15'): string {
   const entries = Object.values(SEO_PAGES)
     .filter((p) => p.includeInSitemap)
     .map(

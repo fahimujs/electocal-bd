@@ -8,6 +8,7 @@ import type { PageId } from '../types/electrical';
 
 export const CANONICAL_DOMAIN = 'https://electrocalcbd.xyz';
 export const OG_IMAGE_URL = `${CANONICAL_DOMAIN}/og-image.jpg`;
+export const LOGO_IMAGE_URL = `${CANONICAL_DOMAIN}/pwa-512x512.png`;
 
 export interface SeoFaqItem {
   question: string;
@@ -42,10 +43,10 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
     id: 'home',
     path: '/',
     categoryName: 'Home',
-    title: 'ElectroCalc BD — Bangladesh Electrical Calculators (বিদ্যুৎ বিল, প্রিপেইড, আইপিএস)',
+    title: 'বিদ্যুৎ বিল, আইপিএস ও ইলেকট্রিক্যাল টুলস | ElectroCalc BD',
     description:
-      'Free Bangladesh electrical calculators: বিদ্যুৎ বিল হিসাব, প্রিপেইড মিটার রিচার্জ, আইপিএস ব্যাকআপ, বাসা ওয়্যারিং খরচ, জেনারেটর তেল খরচ, সাবস্টেশন ও কেবল সাইজ (BNBC 2020)।',
-    ogTitle: 'ElectroCalc BD — বাংলাদেশের সম্পূর্ণ ইলেকট্রিক্যাল ক্যালকুলেটর (বিদ্যুৎ বিল, আইপিএস, ওয়্যারিং)',
+      'বিদ্যুৎ বিল হিসাব, প্রিপেইড মিটার রিচার্জ, আইপিএস ব্যাকআপ, বাসা ওয়্যারিং খরচ, সাবস্টেশন ও কেবল সাইজ ক্যালকুলেটর (BNBC ২০২০ ও BERC ২০২৬)।',
+    ogTitle: 'বিদ্যুৎ বিল, আইপিএস ও ইলেকট্রিক্যাল ক্যালকুলেটর | ElectroCalc BD',
     ogDescription:
       'বিদ্যুৎ বিল বেশি কেন? প্রিপেইড মিটারে কত টাকা কাটে? আইপিএস ব্যাকআপ কত ঘণ্টা? বাসা ওয়্যারিং খরচ ও BNBC ২০২০ ইঞ্জিনিয়ারিং হিসাব এখন এক জায়গায়।',
     keywords:
@@ -89,9 +90,9 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
     id: 'bill_check',
     path: '/bill-check',
     categoryName: 'Energy & Utility',
-    title: 'বিদ্যুৎ বিল বেশি কেন? Bill Check Calculator Bangladesh (BERC June 2026) — ElectroCalc BD',
+    title: 'বিদ্যুৎ বিল বেশি কেন? বিল চেক ক্যালকুলেটর | ElectroCalc',
     description:
-      'বিদ্যুৎ বিল হিসাব ও বিল বেশি আসার কারণ জানুন। BERC জুন ২০২৬ স্ল্যাব, এসি-ফ্রিজ-ফ্যানের যন্ত্রভিত্তিক খরচ, স্ল্যাব জাম্প সেভিংস ও ৬ দফা চেকলিস্ট।',
+      'বিদ্যুৎ বিল হিসাব ও বিল বেশি আসার কারণ জানুন। BERC জুন ২০২৬ স্ল্যাব, এসি-ফ্রিজ-ফ্যানের যন্ত্রভিত্তিক খরচ, স্ল্যাব জাম্প ও ৬ দফা চেকলিস্ট।',
     ogTitle: 'বিদ্যুৎ বিল বেশি কেন? — যন্ত্রভিত্তিক বিদ্যুৎ বিল হিসাব (বাংলাদেশ ২০২৬)',
     ogDescription:
       'কোন যন্ত্রে কত টাকা বিদ্যুৎ বিল আসছে দেখুন। DESCO, DPDC, BREB, BPDB, NESCO ও WZPDCL গ্রাহকদের জন্য BERC জুন ২০২৬ স্ল্যাব ভিত্তিক বিল চেক।',
@@ -136,11 +137,11 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
 
   prepaid: {
     id: 'prepaid',
-    path: '/prepaid-recharge',
+    path: '/prepaid-meter',
     categoryName: 'Energy & Utility',
-    title: 'প্রিপেইড মিটার রিচার্জ হিসাব — Prepaid Recharge Deduction Calculator BD — ElectroCalc BD',
+    title: 'প্রিপেইড মিটার রিচার্জ হিসাব (DESCO/DPDC) | ElectroCalc',
     description:
-      'প্রিপেইড মিটার রিচার্জ করলে কেন টাকা কেটে নেয়? ৫% ভ্যাট, ডিমান্ড চার্জ, বকেয়া মাস, মিটার ভাড়া ও মূল এনার্জি ব্যালেন্স এবং ইউনিট হিসাব করুন।',
+      'প্রিপেইড মিটার রিচার্জ করলে কেন টাকা কাটে? ৫% ভ্যাট, ডিমান্ড চার্জ (৳৪২/kW), বকেয়া মাস, মিটার ভাড়া বাদে নিট এনার্জি ক্রেডিট হিসাব করুন।',
     ogTitle: 'প্রিপেইড মিটার রিচার্জ হিসাব — ৫০০ টাকায় কত টাকা ব্যালেন্স পাবেন?',
     ogDescription:
       'DESCO, DPDC, BPDB, BREB, NESCO ও WZPDCL প্রিপেইড মিটারে ভ্যাট ৫%, ডিমান্ড চার্জ ও মিটার ভাড়া কাটার পর কত ইউনিট বিদ্যুৎ পাবেন দেখুন।',
@@ -185,11 +186,11 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
 
   bill: {
     id: 'bill',
-    path: '/electricity-bill',
+    path: '/bill-calculator',
     categoryName: 'Energy & Utility',
-    title: 'বিদ্যুৎ বিল হিসাব ক্যালকুলেটর (Bangladesh Electricity Bill BERC June 2026) — ElectroCalc BD',
+    title: 'বিদ্যুৎ বিল হিসাব ক্যালকুলেটর (BERC ২০২৬) | ElectroCalc',
     description:
-      'DESCO, DPDC, BREB, BPDB, NESCO ও WZPDCL বিদ্যুৎ বিল হিসাব করুন। BERC জুন ২০২৬ LT-A স্ল্যাব, লাইফলাইন ৫০ ইউনিট, ডিমান্ড চার্জ ও ৫% ভ্যাটসহ।',
+      'বিদ্যুৎ বিল হিসাব করুন DESCO, DPDC, BREB, BPDB ও NESCO-র জন্য। BERC জুন ২০২৬ LT-A স্ল্যাব, লাইফলাইন ৫০ ইউনিট, ডিমান্ড চার্জ ও ৫% ভ্যাটসহ।',
     ogTitle: 'বাংলাদেশ বিদ্যুৎ বিল ক্যালকুলেটর — DESCO, DPDC, পল্লী বিদ্যুৎ (২০২৬)',
     ogDescription:
       'মোট ইউনিট বসিয়ে স্ল্যাব অনুযায়ী সঠিক বিদ্যুৎ বিল, ডিমান্ড চার্জ ও ৫% ভ্যাট বের করুন। PDF ও Excel রিপোর্ট ডাউনলোড সুবিধা।',
@@ -231,9 +232,9 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
     id: 'ips',
     path: '/ips-backup',
     categoryName: 'Power System',
-    title: 'আইপিএস ব্যাকআপ হিসাব ও VA ক্যালকুলেটর (IPS Backup Time & Battery Ah BD) — ElectroCalc BD',
+    title: 'আইপিএস ব্যাকআপ হিসাব ও ব্যাটারি Ah সাইজ | ElectroCalc',
     description:
-      'আইপিএস ব্যাকআপ কত ঘণ্টা চলবে হিসাব করুন। ১২V/২৪V ব্যাটারি Ah, আইপিএস VA সাইজিং, চার্জিং সময় এবং ফ্রিজ-এসির স্টার্টিং সার্জ গাইড।',
+      'আইপিএস ব্যাকআপ হিসাব করুন। ১২V/২৪V ব্যাটারি Ah, পিওর সাইন ওয়েভ আইপিএস VA, চার্জিং সময় ও ফ্রিজ-এসির স্টার্টিং সার্জ সতর্কতাসহ বাংলা গাইড।',
     ogTitle: 'আইপিএস ব্যাকআপ হিসাব — ২০০Ah ব্যাটারিতে কত ঘণ্টা চলবে?',
     ogDescription:
       'ফ্যান, লাইট, টিভি ও রাউটারের লোড বসিয়ে আইপিএস ব্যাকআপ ঘণ্টা, সঠিক IPS VA সাইজ ও ব্যাটারি চার্জিং সময় বের করুন।',
@@ -278,11 +279,11 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
 
   wiring_boq: {
     id: 'wiring_boq',
-    path: '/house-wiring-cost',
+    path: '/wiring-cost',
     categoryName: 'Electrical Load & Building Design',
-    title: 'বাসা ওয়্যারিং খরচ ও BOQ হিসাব (House Wiring Cost Estimate Bangladesh) — ElectroCalc BD',
+    title: 'বাসা ওয়্যারিং খরচ ও BOQ এস্টিমেট (বাংলাদেশ) | ElectroCalc',
     description:
-      'বাসা ওয়্যারিং খরচ ও সম্পূর্ণ মালামালের BOQ তালিকা তৈরি করুন। রুমভিত্তিক পয়েন্ট, বাজার দর এডিট, ±১০% বাজেট, BNBC মিনিমাম কেবল-MCB ও PDF/Excel।',
+      'বাসা ওয়্যারিং খরচ ও মালামালের পূর্ণাঙ্গ BOQ হিসাব করুন। রুমভিত্তিক পয়েন্ট, এডিটেবল বাজার দর, ±১০% বাজেট, BNBC কেবল-MCB ও PDF/Excel এক্সপোর্ট।',
     ogTitle: 'বাসা ওয়্যারিং খরচ হিসাব — সম্পূর্ণ BOQ ও কেবল-ব্রেকার গাইড (বাংলাদেশ)',
     ogDescription:
       'নতুন বাড়ি বা ফ্ল্যাটের ইলেকট্রিক্যাল ওয়্যারিংয়ে তার, পাইপ, সুইচ-সকেট, MCB, RCCB ও মিস্ত্রি মজুরি কত টাকা লাগবে হিসাব করুন।',
@@ -327,11 +328,11 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
 
   gen_fuel: {
     id: 'gen_fuel',
-    path: '/generator-fuel-cost',
+    path: '/generator-fuel',
     categoryName: 'Power System',
-    title: 'জেনারেটর তেল খরচ হিসাব (Generator Diesel Fuel Cost Calculator BD) — ElectroCalc BD',
+    title: 'জেনারেটর তেল খরচ হিসাব (ডিজেল/ঘণ্টা) | ElectroCalc BD',
     description:
-      'জেনারেটর তেল খরচ, ঘণ্টা-দৈনিক-মাসিক ডিজেল লিটার, প্রতি ইউনিট (kWh) উৎপাদন ব্যয়, গ্রিড বনাম জেনারেটর তুলনা এবং ২৫০ ঘণ্টা সার্ভিসিং হিসাব।',
+      'জেনারেটর তেল খরচ, ঘণ্টা-দৈনিক-মাসিক ডিজেল লিটার, প্রতি ইউনিট (kWh) উৎপাদন ব্যয়, গ্রিড বনাম জেনারেটর তুলনা ও ২৫০ ঘণ্টা সার্ভিসিং হিসাব করুন।',
     ogTitle: 'জেনারেটর তেল খরচ হিসাব — প্রতি ঘণ্টা ডিজেল ও প্রতি ইউনিট কত টাকা?',
     ogDescription:
       'ডিজেল জেনারেটরের kVA ও লোড বসিয়ে ঘণ্টা, দিন ও মাসের তেল খরচ এবং প্রতি kWh কত টাকা পড়ছে দেখুন।',
@@ -376,11 +377,11 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
 
   substation: {
     id: 'substation',
-    path: '/substation-design',
+    path: '/substation-calculation',
     categoryName: 'Power System',
-    title: 'সাবস্টেশন হিসাব ও ট্রান্সফরমার ডিজাইন (11/0.415 kV Substation Calculator BD) — ElectroCalc BD',
+    title: 'সাবস্টেশন হিসাব ও ট্রান্সফরমার ডিজাইন | ElectroCalc BD',
     description:
-      'বাংলাদেশে ১১/০.৪১৫ কেভি সাবস্টেশন হিসাব, ৫০ kW সীমা, ৮০% লোডিং ট্রান্সফরমার kVA, HT/LT কারেন্ট, Isc শর্ট-সার্কিট kA, VCB/ACB ও বাসবার ডিজাইন।',
+      'সাবস্টেশন হিসাব (১১/০.৪১৫ কেভি): ৫০ kW লিমিট, ৮০% লোডিং ট্রান্সফরমার kVA, HT/LT কারেন্ট, শর্ট-সার্কিট Isc kA, VCB/ACB ও কপার বাসবার ডিজাইন।',
     ogTitle: 'সাবস্টেশন হিসাব — ১১/০.৪১৫ কেভি ট্রান্সফরমার, HT/LT ও বাসবার ডিজাইন (BD)',
     ogDescription:
       'DESCO, DPDC, BREB ও BPDB মানদণ্ডে ট্রান্সফরমার সাইজিং, শর্ট-সার্কিট kA, PFI, আর্থিং ও সাবস্টেশন রুম অনুমোদন চেকলিস্ট।',
@@ -425,11 +426,11 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
 
   cable: {
     id: 'cable',
-    path: '/cable-sizing',
+    path: '/cable-size',
     categoryName: 'Cable & Wiring',
-    title: 'কেবল সাইজ হিসাব ও ভোল্টেজ ড্রপ (Cable Sizing & Derating Calculator BD) — ElectroCalc BD',
+    title: 'কেবল সাইজ হিসাব ও ভোল্টেজ ড্রপ (BNBC) | ElectroCalc BD',
     description:
-      'কেবল সাইজ হিসাব করুন: ডিরেটিং ফ্যাক্টর (Iz = It×Kt×Kg×Ki), Ib ≤ In ≤ Iz সমন্বয়, ভোল্টেজ ড্রপ (২.৫%/৩%/৫%) ও IEC 60364 আর্থিং তার (ECC) সাইজিং।',
+      'কেবল সাইজ হিসাব করুন: ডিরেটিং ফ্যাক্টর (Iz=It×Kt×Kg×Ki), Ib ≤ In ≤ Iz সমন্বয়, ভোল্টেজ ড্রপ (২.৫%/৩%/৫%) ও IEC 60364 আর্থিং তার (ECC)।',
     ogTitle: 'কেবল সাইজ হিসাব — ডিরেটিং, ভোল্টেজ ড্রপ ও ECC আর্থিং ক্যালকুলেটর (BD)',
     ogDescription:
       'সিঙ্গেল ও থ্রি-ফেজ কপার/অ্যালুমিনিয়াম কেবল সাইজিং, ম্যানুয়াল কেবল চেক, ব্রেকার সমন্বয় ও ভোল্টেজ ড্রপ যাচাই করুন।',
@@ -476,25 +477,27 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
     id: 'load',
     path: '/load-calculation',
     categoryName: 'Electrical Load & Building Design',
-    title: 'ভবনের লোড ক্যালকুলেশন ও DB শিডিউল (Electrical Load Calculator BD) — ElectroCalc BD',
+    title: 'ভবনের লোড ক্যালকুলেশন ও DB শিডিউল (BNBC) | ElectroCalc',
     description:
-      'ভবনের রুমভিত্তিক লোড হিসাব, ডিমান্ড ফ্যাক্টর, ভেক্টর পাওয়ার ফ্যাক্টর, ফেজ ব্যালেন্সিং (R-Y-B), ফ্ল্যাট DB/MCB শিডিউল ও মেইন ব্রেকার সাইজিং।',
+      'ভবনের রুমভিত্তিক লোড ক্যালকুলেশন, ডিমান্ড ফ্যাক্টর, ভেক্টর পাওয়ার ফ্যাক্টর, R-Y-B ফেজ ব্যালেন্স, ফ্ল্যাট DB/MCB শিডিউল ও মেইন ব্রেকার সাইজিং।',
     ogTitle: 'ভবনের ইলেকট্রিক্যাল লোড ক্যালকুলেশন ও DB শিডিউল — ElectroCalc BD',
     ogDescription:
       'বহুতল ফ্ল্যাট বা বাণিজ্যিক ভবনের Connected Load, Maximum Demand (kW/kVA), ভেক্টর PF এবং R-Y-B ফেজ ব্যালেন্স হিসাব করুন।',
     keywords:
-      'electrical load calculation Bangladesh, building load schedule, demand factor calculator, vector power factor, DB MCB schedule, BNBC 2020 load',
+      'ভবনের লোড ক্যালকুলেশন, electrical load calculation Bangladesh, building load schedule, demand factor calculator, vector power factor, DB MCB schedule, BNBC 2020 load',
     h1: 'Electrical Load & Building Design Calculator (ভবনের লোড ক্যালকুলেশন)',
     bnSubtitle: 'রুমভিত্তিক লোড শিডিউল, ডিমান্ড ফ্যাক্টর, ভেক্টর PF, R-Y-B ব্যালেন্স ও ফ্ল্যাট DB/MCB ডিজাইন',
     answerFirstBn:
-      'ভবনের মোট কানেক্টেড লোডকে ক্যাটাগরিভিত্তিক ডিমান্ড ফ্যাক্টর দিয়ে গুণ করে ম্যাক্সিমাম ডিমান্ড (MD) এবং ভেক্টর পদ্ধতিতে প্রকৃত kVA ও পাওয়ার ফ্যাক্টর বের করা হয়।',
+      'সংক্ষিপ্ত উত্তর: ভবনের প্রতিটি রুমের লোড যোগ করে কানেক্টেড লোড (CL) এবং ক্যাটাগরিভিত্তিক ডিমান্ড ফ্যাক্টর (DF) গুণ করে ম্যাক্সিমাম ডিমান্ড (MD) বের করা হয়। যেমন ৬-ফ্ল্যাটের আবাসিক ভবনে ২০.২২ kW কানেক্টেড লোডে MD ১৬.১৭৬ kW, প্রকৃত kVA ১৯.১৬৬, ভেক্টর PF ০.৮৪৪ এবং মেইন ব্রেকার ৪০A (৩-ফেজ ৪০০V)।',
     formulaSummary: 'MD (kW) = Σ(Category CL × DF)  |  Overall PF = ΣkW / √(ΣkW² + ΣkVAR²)  |  kVA = MD / PF',
     workedExample:
       '6-Flat Residential Building: Connected Load 20.22 kW → MD 16.176 kW, Apparent 19.166 kVA, Vector PF 0.844, Main Breaker 40 A (3Φ 400V).',
-    banglaGuideTitle: 'ভবনের ইলেকট্রিক্যাল লোড ও DB শিডিউল হিসাবের মূল নিয়ম',
+    banglaGuideTitle: 'ভবনের ইলেকট্রিক্যাল লোড ক্যালকুলেশন ও DB শিডিউল গাইড (BNBC ২০২০)',
     banglaGuideParagraphs: [
-      'একটি আবাসিক বা বাণিজ্যিক ভবনের বৈদ্যুতিক নকশার ভিত্তি হলো সঠিক লোড ক্যালকুলেশন। প্রথমে প্রতিটি ফ্লোর ও রুমের লাইট, ফ্যান, সকেট, এসি, গিজার ও পাম্পের ওয়াট যোগ করে মোট কানেক্টেড লোড নির্ণয় করা হয়। এরপর বাস্তব ব্যবহারের বৈচিত্র্য অনুযায়ী ক্যাটাগরিভিত্তিক ডিমান্ড ফ্যাক্টর প্রয়োগ করে ম্যাক্সিমাম ডিমান্ড (kW) বের করা হয়।',
-      'মিশ্র লোডের ক্ষেত্রে কখনোই পাওয়ার ফ্যাক্টরের সাধারণ গড় করা উচিত নয়; প্রতিটি লোডের kW এবং kVAR আলাদাভাবে যোগ করে ভেক্টর সূত্র Overall PF = Total kW ÷ √(kW² + kVAR²) ব্যবহার করতে হয়। এই ক্যালকুলেটরে সেভ করা রুম ডেটা সরাসরি বাসা ওয়্যারিং BOQ এবং সাবস্টেশন ডিজাইনেও ব্যবহার করা যায়।',
+      'একটি আবাসিক ফ্ল্যাট, বহুতল ভবন বা বাণিজ্যিক মার্কেটের বৈদ্যুতিক ডিজাইনের প্রথম ও সবচেয়ে গুরুত্বপূর্ণ ধাপ হলো সঠিক লোড ক্যালকুলেশন। প্রথমে প্রতিটি ফ্লোর ও রুমের লাইট, সিলিং ফ্যান, ১৩A সকেট, ১.৫–২ টন এসি, গিজার, ফ্রিজ, পানির পাম্প ও লিফটের ওয়াট তালিকাভুক্ত করে মোট কানেক্টেড লোড (Connected Load) নির্ণয় করা হয়। বাংলাদেশের প্রচলিত আবাসিক ও বাণিজ্যিক নকশায় ২৩০ ভোল্ট সিঙ্গেল ফেজ এবং ৪০০ ভোল্ট থ্রি ফেজ (৫০ হার্জ) সরবরাহ ধরে হিসাব করা হয়।',
+      'দ্বিতীয় ধাপে ক্যাটাগরিভিত্তিক ডিমান্ড ফ্যাক্টর (Demand Factor) প্রয়োগ করে ম্যাক্সিমাম ডিমান্ড (MD) বের করতে হয়। বাস্তবে কোনো ভবনের সব লাইট, সকেট, গিজার ও এসি একই মুহূর্তে ১০০% ক্ষমতায় চলে না। তাই লাইটিং, ফ্যান, জেনারেল সকেট ও এসির আলাদা ডিমান্ড ফ্যাক্টর বসিয়ে বাস্তবসম্মত সর্বোচ্চ চাহিদা (kW) হিসাব করা হয়। আমাদের টুলে প্রচলিত প্র্যাকটিস মানগুলো ডিফল্ট হিসেবে দেওয়া আছে এবং আপনি আপনার প্রকল্পের BNBC 2020 Part 8 অনুমোদিত মান অনুযায়ী সেগুলো পরিবর্তন করতে পারবেন।',
+      'তৃতীয়ত, মিশ্র লোডে সাধারণ একটি বড় ভুল অনেকেই করেন—পাওয়ার ফ্যাক্টরের সাধারণ গাণিতিক গড় করে ফেলা, যা সম্পূর্ণ ভুল। সঠিক প্রকৌশল পদ্ধতি হলো প্রতিটি ক্যাটাগরির অ্যাক্টিভ পাওয়ার (kW) এবং রিঅ্যাক্টিভ পাওয়ার (kVAR = kW × tan φ) আলাদাভাবে যোগ করে ভেক্টর সূত্র Overall PF = ΣkW ÷ √(ΣkW² + ΣkVAR²) এবং মোট kVA = MD ÷ PF নির্ণয় করা। এ ছাড়া থ্রি-ফেজ ভবনে প্রতিটি ফ্ল্যাট বা লোডকে R, Y এবং B—এই তিন ফেজে সমানভাবে ভাগ করে ফেজ আনব্যালেন্স ১৫%-এর নিচে রাখতে হয়, নইলে নিউট্রালে অতিরিক্ত কারেন্ট প্রবাহিত হয়।',
+      'লোড ক্যালকুলেশন শেষে আরেকটি সাধারণ ভুল হলো ৫০ কিলোওয়াট ইউটিলিটি সীমা যাচাই না করা। ম্যাক্সিমাম ডিমান্ড ৫০ kW-এর বেশি হলে DESCO, DPDC, BPDB বা BREB-এর নিয়ম অনুযায়ী নিজস্ব ১১/০.৪১৫ কেভি সাবস্টেশন পরিকল্পনা করতে হয়। এই ক্যালকুলেটরে তৈরি করা রুম ও ফ্ল্যাট শিডিউল সেভ করে সরাসরি আমাদের বাসা ওয়্যারিং খরচ (BOQ), কেবল সাইজ এবং সাবস্টেশন ক্যালকুলেটরে ব্যবহার করে পূর্ণাঙ্গ PDF ও Excel লোড শিডিউল ডাউনলোড করা যায়।',
     ],
     faqs: [
       {
@@ -518,9 +521,9 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
     id: 'breaker',
     path: '/circuit-breaker',
     categoryName: 'Electrical Protection',
-    title: 'সার্কিট ব্রেকার সাইজিং (MCB, MCCB, ACB, RCCB Calculator BD) — ElectroCalc BD',
+    title: 'সার্কিট ব্রেকার সাইজিং (MCB/MCCB/RCCB) | ElectroCalc BD',
     description:
-      'সঠিক MCB, MCCB, ACB (6A–1600A), B/C/D কার্ভ এবং 30mA/100mA RCCB/RCBO নির্বাচন করুন। Ib ≤ In ≤ Iz কেবল-ব্রেকার সমন্বয় যাচাইসহ।',
+      'সার্কিট ব্রেকার সাইজিং: MCB, MCCB, ACB (6A–1600A), B/C/D কার্ভ ও ৩০mA/১০০mA RCCB নির্বাচন। Ib ≤ In ≤ Iz কেবল-ব্রেকার সমন্বয় যাচাইসহ।',
     ogTitle: 'সার্কিট ব্রেকার সাইজিং — MCB, MCCB, ACB ও 30mA RCCB ক্যালকুলেটর',
     ogDescription:
       'এসি, মোটর, সকেট ও মেইন ডিবির জন্য সঠিক ব্রেকার অ্যাম্পিয়ার, কার্ভ ও কেবল সমন্বয় যাচাই করুন।',
@@ -555,9 +558,9 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
     id: 'pfi',
     path: '/pfi-calculator',
     categoryName: 'Power System',
-    title: 'PFI / APFC ক্যাপাসিটর ব্যাংক ক্যালকুলেটর (kVAR Calculator BD) — ElectroCalc BD',
+    title: 'PFI ও APFC ক্যাপাসিটর ব্যাংক kVAR হিসাব | ElectroCalc BD',
     description:
-      'প্রয়োজনীয় PFI kVAR, APFC ক্যাপাসিটর স্টেপস, কারেন্ট ও kVA সাশ্রয় হিসাব করুন। DESCO/DPDC/BREB লো পাওয়ার ফ্যাক্টর জরিমানা এড়ান।',
+      'PFI ক্যাপাসিটর ব্যাংক kVAR, APFC স্টেপস, কারেন্ট ও kVA সাশ্রয় হিসাব করুন। DESCO/DPDC/BREB লো পাওয়ার ফ্যাক্টর জরিমানা এড়ানোর সহজ গাইড।',
     ogTitle: 'PFI / APFC ক্যাপাসিটর ব্যাংক ক্যালকুলেটর (kVAR হিসাব — বাংলাদেশ)',
     ogDescription:
       'পাওয়ার ফ্যাক্টর ০.৭৫ থেকে ০.৯৫ বা ০.৯৮ উন্নীত করতে কত kVAR ক্যাপাসিটর ব্যাংক লাগবে হিসাব করুন।',
@@ -590,9 +593,9 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
     id: 'motor',
     path: '/motor-starter',
     categoryName: 'Electrical Protection',
-    title: 'মোটর FLA ও স্টার্টার সাইজিং (DOL / Star-Delta / VFD Calculator BD) — ElectroCalc BD',
+    title: 'মোটর FLA ও স্টার্টার সাইজিং (DOL/SD) | ElectroCalc BD',
     description:
-      'থ্রি-ফেজ ও সিঙ্গেল-ফেজ ইন্ডাকশন মোটরের ফুল-লোড কারেন্ট (FLA), DOL বা Star-Delta স্টার্টার, ওভারলোড রিলে (OLR) ও ফিডার কেবল হিসাব করুন।',
+      'থ্রি-ফেজ ও সিঙ্গেল-ফেজ মোটরের ফুল-লোড কারেন্ট (FLA), DOL/Star-Delta স্টার্টার, ওভারলোড রিলে (OLR) ও ফিডার কেবল সাইজ হিসাব করুন।',
     ogTitle: 'ইন্ডাকশন মোটর FLA, DOL / Star-Delta স্টার্টার ও ওভারলোড রিলে ক্যালকুলেটর',
     ogDescription:
       'মোটরের kW বা HP থেকে FLA, কন্টাক্টর, OLR রেঞ্জ, MCCB ও মোটর কেবল সাইজ বের করুন।',
@@ -624,7 +627,7 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
     id: 'generator',
     path: '/generator-sizing',
     categoryName: 'Power System',
-    title: 'জেনারেটর সাইজিং ও ATS ক্যালকুলেটর (Diesel Generator kVA Sizing BD) — ElectroCalc BD',
+    title: 'জেনারেটর সাইজিং ও ATS ক্যালকুলেটর (kVA) | ElectroCalc',
     description:
       'রানিং লোড ও মোটর স্টার্টিং kVA অনুযায়ী ডিজেল জেনারেটর kVA, ৮০% লোডিং রুল, স্ট্যান্ডার্ড জেনসেট ও ATS সুইচ রেটিং হিসাব করুন।',
     ogTitle: 'ডিজেল জেনারেটর সাইজিং ও ATS ক্যালকুলেটর — ElectroCalc BD',
@@ -658,9 +661,9 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
     id: 'solar',
     path: '/solar-calculator',
     categoryName: 'Power System',
-    title: 'সোলার সিস্টেম ও নেট মিটারিং ক্যালকুলেটর (Solar PV & Battery Ah BD) — ElectroCalc BD',
+    title: 'সোলার প্যানেল, ব্যাটারি ও নেট মিটারিং | ElectroCalc BD',
     description:
-      'বাংলাদেশে সোলার প্যানেল সংখ্যা (kWp), ইনভার্টার, ব্যাটারি Ah (DoD ও দক্ষতাসহ), MPPT চার্জ কন্ট্রোলার ও SREDA নেট মিটারিং হিসাব করুন।',
+      'বাংলাদেশে সোলার প্যানেল kWp, ব্যাটারি Ah (DoD ও দক্ষতা), ইনভার্টার, MPPT কন্ট্রোলার ও SREDA নেট মিটারিং সোলার সিস্টেম হিসাব করুন।',
     ogTitle: 'সোলার পিভি, ব্যাটারি ও নেট মিটারিং ক্যালকুলেটর (বাংলাদেশ)',
     ogDescription:
       'দৈনিক ইউনিট চাহিদা থেকে সোলার kWp, প্যানেল সংখ্যা, ব্যাটারি Ah ও ছাদের জায়গা হিসাব করুন।',
@@ -693,9 +696,9 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
     id: 'earthing',
     path: '/earthing-lightning',
     categoryName: 'Power System',
-    title: 'আর্থিং ডিজাইন ও বজ্রপাত সুরক্ষা ক্যালকুলেটর (Earthing & LPS BD) — ElectroCalc BD',
+    title: 'আর্থিং ডিজাইন ও বজ্রপাত সুরক্ষা (LPS) | ElectroCalc BD',
     description:
-      'মাটির রেজিস্টিভিটি অনুযায়ী আর্থিং রড ও পিট সংখ্যা (Dwight সূত্র), সাবস্টেশন ≤1Ω / ভবন <5Ω টার্গেট চেক এবং বজ্রপাত সুরক্ষা (LPS) হিসাব।',
+      'মাটির রেজিস্টিভিটি অনুযায়ী আর্থিং রড ও পিট সংখ্যা (Dwight সূত্র), সাবস্টেশন ≤১Ω / ভবন <৫Ω টার্গেট চেক এবং বজ্রপাত সুরক্ষা (LPS) হিসাব।',
     ogTitle: 'আর্থিং রেজিস্ট্যান্স ও বজ্রপাত সুরক্ষা (LPS) ক্যালকুলেটর — ElectroCalc BD',
     ogDescription:
       'আর্থিং রড সংখ্যা, প্যারালাল পিট রেজিস্ট্যান্স ও IEC 62305 বজ্রপাত সুরক্ষা মূল্যায়ন করুন।',
@@ -727,9 +730,9 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
     id: 'illumination',
     path: '/lighting-lux',
     categoryName: 'Electrical Load & Building Design',
-    title: 'লাইটিং ও লাক্স ক্যালকুলেটর (Lighting Lux & Ceiling Fan BD) — ElectroCalc BD',
+    title: 'লাইটিং লাক্স ও সিলিং ফ্যান ক্যালকুলেটর | ElectroCalc BD',
     description:
-      'লুমেন পদ্ধতিতে রুমের প্রয়োজনীয় LED লাইটের সংখ্যা, ২ডি ফিক্সচার গ্রিড লেআউট, অর্জিত লাক্স এবং সিলিং ফ্যান সাইজ হিসাব করুন।',
+      'লুমেন পদ্ধতিতে রুমের প্রয়োজনীয় LED লাইটের সংখ্যা, ২ডি ফিক্সচার গ্রিড লেআউট, অর্জিত লাক্স (Lux) এবং সিলিং ফ্যান সাইজ হিসাব করুন।',
     ogTitle: 'রুমের লাইটিং / লাক্স ও সিলিং ফ্যান ক্যালকুলেটর — ElectroCalc BD',
     ogDescription:
       'রুমের মাপ ও প্রয়োজনীয় Lux বসিয়ে সঠিক LED লাইট সংখ্যা ও ২ডি লেআউট দেখুন।',
@@ -761,9 +764,9 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
     id: 'basic',
     path: '/power-converter',
     categoryName: 'Energy & Utility',
-    title: 'ওয়াট থেকে অ্যাম্পিয়ার, kW-kVA-HP ও ইউনিট কনভার্টার (Power Converter BD) — ElectroCalc BD',
+    title: 'ওয়াট থেকে অ্যাম্পিয়ার, kW-HP ও ইউনিট | ElectroCalc BD',
     description:
-      '১৩টি দৈনন্দিন ইলেকট্রিক্যাল ক্যালকুলেটর: Watt থেকে Amp, kW থেকে kVA, HP থেকে kW, ওহমের সূত্র, যন্ত্রের ইউনিট (kWh) এবং ভোল্টেজ ড্রপ।',
+      '১৩টি ইলেকট্রিক্যাল কনভার্টার: Watt থেকে Amp, kW থেকে kVA, HP থেকে kW, ওহমের সূত্র, যন্ত্রের ইউনিট (kWh) এবং ভোল্টেজ ড্রপ হিসাব করুন।',
     ogTitle: 'ওয়াট থেকে অ্যাম্পিয়ার, kW-HP ও যন্ত্রের ইউনিট (kWh) ক্যালকুলেটর',
     ogDescription:
       'সিঙ্গেল ফেজ ২৩০V ও থ্রি ফেজ ৪০০V-এ ওয়াট থেকে অ্যাম্পিয়ার, kW-kVA এবং দৈনিক ইউনিট হিসাব করুন।',
@@ -795,9 +798,9 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
     id: 'automation',
     path: '/industrial-automation',
     categoryName: 'Industrial Automation',
-    title: 'ইন্ডাস্ট্রিয়াল অটোমেশন (PLC Ladder, VFD, SCADA, Relay Simulator) — ElectroCalc BD',
+    title: 'PLC ল্যাডার, VFD, SCADA ও রিলে লজিক | ElectroCalc BD',
     description:
-      'PLC I/O ও ল্যাডার লজিক, VFD কুইক স্টার্ট ও ড্রাইভ সাইজিং, SCADA 4–20mA, লাইভ রিলে ইন্টারলক, ট্রাফিক লাইট, DOL/রিভার্স-ফরওয়ার্ড/স্টার-ডেল্টা সিমুলেশন।',
+      'PLC I/O ও ল্যাডার লজিক, VFD কুইক স্টার্ট, SCADA 4–20mA স্কেলিং, লাইভ রিলে ল্যাচিং, ট্রাফিক লাইট, DOL ও স্টার-ডেল্টা সিমুলেটর।',
     ogTitle: 'PLC, VFD, SCADA ও লাইভ রিলে লজিক সিমুলেটর — ElectroCalc BD',
     ogDescription:
       'ইন্ডাস্ট্রিয়াল অটোমেশন শিক্ষার্থীদের জন্য ইন্টারেক্টিভ রিলে সিমুলেশন, VFD প্যারামিটার ও SCADA 4–20mA স্কেলিং।',
@@ -829,9 +832,9 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
     id: 'calculators',
     path: '/calculators',
     categoryName: 'All Calculators',
-    title: 'সব ইলেকট্রিক্যাল ক্যালকুলেটর (All Electrical Calculators Bangladesh) — ElectroCalc BD',
+    title: 'সব ইলেকট্রিক্যাল ক্যালকুলেটর (বাংলাদেশ) | ElectroCalc',
     description:
-      'বাংলাদেশের ১৮টি ইলেকট্রিক্যাল ও বিদ্যুৎ ক্যালকুলেটর: বিদ্যুৎ বিল চেক, প্রিপেইড, আইপিএস, বাসা ওয়্যারিং BOQ, জেনারেটর তেল খরচ, লোড, কেবল, ব্রেকার ও সাবস্টেশন।',
+      'বাংলাদেশের ১৮টি ইলেকট্রিক্যাল ক্যালকুলেটর: বিদ্যুৎ বিল, প্রিপেইড, আইপিএস, বাসা ওয়্যারিং খরচ, জেনারেটর তেল, লোড, কেবল, ব্রেকার ও সাবস্টেশন।',
     ogTitle: 'ElectroCalc BD — সব ইলেকট্রিক্যাল ক্যালকুলেটর এক তালিকায়',
     ogDescription:
       'বিদ্যুৎ বিল হিসাব থেকে ১১/০.৪১৫ কেভি সাবস্টেশন ডিজাইন পর্যন্ত ১৮টি ফ্রি অফলাইন ক্যালকুলেটর।',
@@ -863,9 +866,9 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
     id: 'reference',
     path: '/reference',
     categoryName: 'Reference Library',
-    title: 'BNBC 2020 রেফারেন্স ও ইলেকট্রিক্যাল ফর্মুলা (Electrical Reference Library BD) — ElectroCalc BD',
+    title: 'BNBC 2020 রেফারেন্স ও ইলেকট্রিক্যাল সূত্র | ElectroCalc',
     description:
-      'ইলেকট্রিক্যাল ফর্মুলা, তারের অ্যাম্পাসিটি টেবিল, কালার কোড, ডিমান্ড ফ্যাক্টর, লাক্স টেবিল এবং আর্থিং মানদণ্ড—বাংলাদেশের শিক্ষার্থী ও প্রকৌশলীদের জন্য।',
+      'ইলেকট্রিক্যাল ফর্মুলা, তারের অ্যাম্পাসিটি, কালার কোড, ডিমান্ড ফ্যাক্টর, লাক্স টেবিল এবং আর্থিং মানদণ্ড—বাংলাদেশের শিক্ষার্থী ও প্রকৌশলীদের জন্য।',
     ogTitle: 'BNBC 2020 ইলেকট্রিক্যাল রেফারেন্স টেবিল ও সূত্র সমূহ — ElectroCalc BD',
     ogDescription:
       'তারের কালার কোড, কেবল অ্যাম্পাসিটি, ব্রেকার রেটিং, লুমেন ও আর্থিং সূত্র এক জায়গায়।',
@@ -881,7 +884,18 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
     banglaGuideParagraphs: [
       'ভাইভা, একাডেমিক পরীক্ষা এবং সাইট ইঞ্জিনিয়ারিংয়ের দ্রুত রেফারেন্সের জন্য সব মৌলিক টেবিল ও সূত্র এখানে সংকলিত হয়েছে।',
     ],
-    faqs: [],
+    faqs: [
+      {
+        question: 'বাংলাদেশে থ্রি-ফেজ ও সিঙ্গেল-ফেজ তারের স্ট্যান্ডার্ড কালার কোড কী?',
+        answer:
+          'বাংলাদেশে প্রচলিত কালার কোড হলো: ফেজ R = লাল, ফেজ Y = হলুদ, ফেজ B = নীল, নিউট্রাল = কালো এবং আর্থিং (PE/ECC) = সবুজ বা সবুজ-হলুদ।',
+      },
+      {
+        question: 'বাংলাদেশে আবাসিক ও ট্রান্সফরমার সেকেন্ডারি ভোল্টেজ ও ফ্রিকোয়েন্সি কত?',
+        answer:
+          'সিঙ্গেল-ফেজ নমিনাল ২৩০V, থ্রি-ফেজ নমিনাল ৪০০V, ডিস্ট্রিবিউশন ট্রান্সফরমার সেকেন্ডারি ৪১৫V (নো-লোড) এবং সিস্টেম ফ্রিকোয়েন্সি ৫০ হার্জ (50Hz)।',
+      },
+    ],
     relatedIds: ['cable', 'load', 'substation', 'basic'],
     sitemapPriority: '0.8',
     changefreq: 'monthly',
@@ -892,9 +906,9 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
     id: 'projects',
     path: '/projects',
     categoryName: 'Workspace',
-    title: 'সেভড প্রজেক্ট ও ক্যালকুলেশন হিস্টোরি (Saved Projects) — ElectroCalc BD',
+    title: 'সেভড প্রজেক্ট ও ক্যালকুলেশন হিস্টোরি | ElectroCalc BD',
     description:
-      'আপনার সংরক্ষিত ইলেকট্রিক্যাল প্রজেক্ট, ক্যালকুলেশন হিস্টোরি, JSON ব্যাকআপ এবং PDF/Excel রিপোর্ট পরিচালনা করুন।',
+      'আপনার সংরক্ষিত ইলেকট্রিক্যাল প্রজেক্ট, ক্যালকুলেশন হিস্টোরি, JSON ব্যাকআপ এবং PDF/Excel ইঞ্জিনিয়ারিং রিপোর্ট পরিচালনা করুন।',
     ogTitle: 'Saved Projects & Calculation History — ElectroCalc BD',
     ogDescription: 'Manage your saved electrical design calculations and project workspaces.',
     keywords: 'saved electrical projects, ElectroCalc BD workspace, engineering report history',
@@ -915,13 +929,22 @@ export const SEO_PAGES: Record<PageId, SeoPageConfig> = {
   },
 };
 
+export const LEGACY_PATH_ALIASES: Record<string, PageId> = {
+  '/electricity-bill': 'bill',
+  '/prepaid-recharge': 'prepaid',
+  '/substation-design': 'substation',
+  '/cable-sizing': 'cable',
+  '/house-wiring-cost': 'wiring_boq',
+  '/generator-fuel-cost': 'gen_fuel',
+};
+
 export const PATH_TO_PAGE_ID: Record<string, PageId> = Object.values(SEO_PAGES).reduce(
   (acc, item) => {
     const clean = item.path === '/' ? '/' : item.path.replace(/\/+$/, '');
     acc[clean] = item.id;
     return acc;
   },
-  {} as Record<string, PageId>
+  { ...LEGACY_PATH_ALIASES } as Record<string, PageId>
 );
 
 export function resolvePageIdFromLocation(pathname: string, search: string): PageId {
@@ -942,6 +965,30 @@ export function buildStructuredDataGraph(pageId: PageId): Record<string, unknown
   const page = SEO_PAGES[pageId] ?? SEO_PAGES.home;
   const canonicalUrl = `${CANONICAL_DOMAIN}${page.path}`;
 
+  const organizationNode: Record<string, unknown> = {
+    '@type': 'Organization',
+    '@id': `${CANONICAL_DOMAIN}/#organization`,
+    name: 'ElectroCalc BD',
+    url: `${CANONICAL_DOMAIN}/`,
+    logo: {
+      '@type': 'ImageObject',
+      url: LOGO_IMAGE_URL,
+      width: 512,
+      height: 512,
+    },
+  };
+
+  const websiteNode: Record<string, unknown> = {
+    '@type': 'WebSite',
+    '@id': `${CANONICAL_DOMAIN}/#website`,
+    name: 'ElectroCalc BD',
+    url: `${CANONICAL_DOMAIN}/`,
+    inLanguage: ['bn', 'en'],
+    publisher: {
+      '@id': `${CANONICAL_DOMAIN}/#organization`,
+    },
+  };
+
   const webAppNode: Record<string, unknown> = {
     '@type': 'WebApplication',
     '@id': `${canonicalUrl}#webapp`,
@@ -958,9 +1005,7 @@ export function buildStructuredDataGraph(pageId: PageId): Record<string, unknown
       priceCurrency: 'BDT',
     },
     publisher: {
-      '@type': 'Organization',
-      name: 'ElectroCalc BD',
-      url: CANONICAL_DOMAIN,
+      '@id': `${CANONICAL_DOMAIN}/#organization`,
     },
   };
 
@@ -968,7 +1013,7 @@ export function buildStructuredDataGraph(pageId: PageId): Record<string, unknown
     {
       '@type': 'ListItem',
       position: 1,
-      name: 'Home',
+      name: 'হোম (Home)',
       item: `${CANONICAL_DOMAIN}/`,
     },
   ];
@@ -978,7 +1023,7 @@ export function buildStructuredDataGraph(pageId: PageId): Record<string, unknown
       breadcrumbItems.push({
         '@type': 'ListItem',
         position: 2,
-        name: 'Calculators',
+        name: 'ক্যালকুলেটর (Calculators)',
         item: `${CANONICAL_DOMAIN}/calculators`,
       });
       breadcrumbItems.push({
@@ -1003,7 +1048,10 @@ export function buildStructuredDataGraph(pageId: PageId): Record<string, unknown
     itemListElement: breadcrumbItems,
   };
 
-  const graph: Record<string, unknown>[] = [webAppNode, breadcrumbNode];
+  const graph: Record<string, unknown>[] =
+    page.id === 'home'
+      ? [organizationNode, websiteNode, webAppNode, breadcrumbNode]
+      : [organizationNode, webAppNode, breadcrumbNode];
 
   if (page.faqs.length > 0) {
     graph.push({

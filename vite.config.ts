@@ -111,12 +111,14 @@ export default defineConfig(() => {
 
           const baseHtml = fs.readFileSync(rootIndexPath, 'utf-8');
           const gscVerification = process.env.VITE_GSC_VERIFICATION || '';
+          const gaMeasurementId = process.env.VITE_GA_MEASUREMENT_ID || '';
 
           for (const pageId of getPrerenderablePageIds()) {
             const pageMeta = SEO_PAGES[pageId];
             if (!pageMeta) continue;
             const renderedHtml = renderPrerenderedHtmlPage(baseHtml, pageId, {
               gscVerification,
+              gaMeasurementId,
             });
             if (pageMeta.path === '/') {
               fs.writeFileSync(rootIndexPath, renderedHtml, 'utf-8');

@@ -201,9 +201,13 @@ export default function App() {
     applyPageSeoMeta(currentPage);
     const targetPath = getCanonicalPath(currentPage);
     trackPageView(targetPath, SEO_PAGES[currentPage]?.title ?? 'ElectroCalc BD');
-    // Normalize legacy /?tool=... links into clean canonical URLs
-    if (typeof window !== 'undefined' && window.location.search.includes('tool=')) {
-      window.history.replaceState({ page: currentPage }, '', withBasePrefix(targetPath));
+    // Normalize legacy /?tool=... links and legacy slug aliases to clean canonical URLs
+    if (typeof window !== 'undefined') {
+      const normalizedCurrentPath = stripBasePrefix(window.location.pathname).replace(/\/+$/, '');
+      const normalizedTargetPath = targetPath === '/' ? '' : targetPath;
+      if (window.location.search.includes('tool=') || normalizedCurrentPath !== normalizedTargetPath) {
+        window.history.replaceState({ page: currentPage }, '', withBasePrefix(targetPath));
+      }
     }
   }, [currentPage, isAdminRoute]);
 
