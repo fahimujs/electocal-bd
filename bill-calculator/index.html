@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="google-site-verification" content="pHfhXFcDTzPiEPviQUPId1SxDYUaT1YelgbvIbsi2Vo" />
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-N9PSNESJCR"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      window.gtag = gtag;
+      gtag('js', new Date());
+      gtag('config', 'G-N9PSNESJCR');
+      window.__ELECTROCALC_GA_INITIAL_PATH__ = window.location.pathname;
+    </script>
+
+    <script>
+      (function () {
+        try {
+          var desc = Object.getOwnPropertyDescriptor(window, 'fetch');
+          if (desc && desc.get && !desc.set && desc.configurable) {
+            Object.defineProperty(window, 'fetch', {
+              configurable: true,
+              enumerable: desc.enumerable,
+              get: desc.get,
+              set: function () {}
+            });
+          }
+        } catch (e) {}
+        window.addEventListener(
+          'error',
+          function (ev) {
+            var src = ev.filename || '';
+            var stack = (ev.error && ev.error.stack) || '';
+            var msg = ev.message || '';
+            if (
+              (src.indexOf('chrome-extension://') === 0 ||
+                src.indexOf('moz-extension://') === 0 ||
+                stack.indexOf('chrome-extension://') !== -1) &&
+              msg.indexOf('Cannot set property fetch') !== -1
+            ) {
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+      })();
+    </script>
+    <title>বিদ্যুৎ বিল হিসাব ক্যালকুলেটর (BERC ২০২৬) | ElectroCalc</title>
+    <meta name="description" content="বিদ্যুৎ বিল হিসাব করুন DESCO, DPDC, BREB, BPDB ও NESCO-র জন্য। BERC জুন ২০২৬ LT-A স্ল্যাব, লাইফলাইন ৫০ ইউনিট, ডিমান্ড চার্জ ও ৫% ভ্যাটসহ।" />
+    <meta name="keywords" content="বিদ্যুৎ বিল হিসাব, বিদ্যুৎ বিল ক্যালকুলেটর, Bangladesh electricity bill calculator, BERC LT-A June 2026, DESCO bill calculator, Palli Bidyut bill calculation" />
+    <link rel="canonical" href="https://electrocalcbd.xyz/bill-calculator" />
+
+    <meta name="theme-color" content="#0B1F3A" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="ElectroCalc" />
+    <link rel="icon" type="image/svg+xml" href="/electocal-bd/icon.svg" />
+    <link rel="apple-touch-icon" href="/electocal-bd/apple-touch-icon.png" />
+
+    <!-- Open Graph Social Share Card (https://electrocalcbd.xyz) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ElectroCalc BD" />
+    <meta property="og:locale" content="bn_BD" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:url" content="https://electrocalcbd.xyz/bill-calculator" />
+    <meta property="og:title" content="বাংলাদেশ বিদ্যুৎ বিল ক্যালকুলেটর — DESCO, DPDC, পল্লী বিদ্যুৎ (২০২৬)" />
+    <meta property="og:description" content="মোট ইউনিট বসিয়ে স্ল্যাব অনুযায়ী সঠিক বিদ্যুৎ বিল, ডিমান্ড চার্জ ও ৫% ভ্যাট বের করুন। PDF ও Excel রিপোর্ট ডাউনলোড সুবিধা।" />
+    <meta property="og:image" content="https://electrocalcbd.xyz/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="বাংলাদেশ বিদ্যুৎ বিল ক্যালকুলেটর — DESCO, DPDC, পল্লী বিদ্যুৎ (২০২৬)" />
+
+    <!-- Twitter / X Social Share Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="বাংলাদেশ বিদ্যুৎ বিল ক্যালকুলেটর — DESCO, DPDC, পল্লী বিদ্যুৎ (২০২৬)" />
+    <meta name="twitter:description" content="মোট ইউনিট বসিয়ে স্ল্যাব অনুযায়ী সঠিক বিদ্যুৎ বিল, ডিমান্ড চার্জ ও ৫% ভ্যাট বের করুন। PDF ও Excel রিপোর্ট ডাউনলোড সুবিধা।" />
+    <meta name="twitter:image" content="https://electrocalcbd.xyz/og-image.jpg" />
+
+    <!-- Structured Data JSON-LD (Organization + WebSite + WebApplication + BreadcrumbList + FAQPage) -->
+    <script id="electrocalc-ld-json" type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://electrocalcbd.xyz/#organization","name":"ElectroCalc BD","url":"https://electrocalcbd.xyz/","logo":{"@type":"ImageObject","url":"https://electrocalcbd.xyz/pwa-512x512.png","width":512,"height":512}},{"@type":"WebApplication","@id":"https://electrocalcbd.xyz/bill-calculator#webapp","name":"Bangladesh Electricity Bill Calculator (বিদ্যুৎ বিল ক্যালকুলেটর) — ElectroCalc BD","url":"https://electrocalcbd.xyz/bill-calculator","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, Android, iOS","inLanguage":["bn","en"],"description":"বিদ্যুৎ বিল হিসাব করুন DESCO, DPDC, BREB, BPDB ও NESCO-র জন্য। BERC জুন ২০২৬ LT-A স্ল্যাব, লাইফলাইন ৫০ ইউনিট, ডিমান্ড চার্জ ও ৫% ভ্যাটসহ।","image":"https://electrocalcbd.xyz/og-image.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"BDT"},"publisher":{"@id":"https://electrocalcbd.xyz/#organization"}},{"@type":"BreadcrumbList","@id":"https://electrocalcbd.xyz/bill-calculator#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"হোম (Home)","item":"https://electrocalcbd.xyz/"},{"@type":"ListItem","position":2,"name":"ক্যালকুলেটর (Calculators)","item":"https://electrocalcbd.xyz/calculators"},{"@type":"ListItem","position":3,"name":"Bangladesh Electricity Bill Calculator (বিদ্যুৎ বিল ক্যালকুলেটর)","item":"https://electrocalcbd.xyz/bill-calculator"}]},{"@type":"FAQPage","@id":"https://electrocalcbd.xyz/bill-calculator#faq","mainEntity":[{"@type":"Question","name":"২৫০ ইউনিট বিদ্যুৎ খরচে কত টাকা বিল আসে?","acceptedAnswer":{"@type":"Answer","text":"BERC জুন ২০২৬ আবাসিক LT-A রেটে ২ কিলোওয়াট স্যাংশন লোডে (মিটার ভাড়া ০ হলে) ২৫০ ইউনিটের বিল আসে ২,০৯৫.৮০ টাকা। কোম্পানির সিঙ্গেল-ফেজ মিটার ভাড়া ৪০ টাকা যোগ হলে বিল হবে ২,১৩৭.৮০ টাকা।"}},{"@type":"Question","name":"লাইফলাইন বিদ্যুৎ রেট (৪.৬৩ টাকা) কারা পান?","acceptedAnswer":{"@type":"Answer","text":"মাসিক মোট বিদ্যুৎ ব্যবহার ৫০ ইউনিট বা তার কম হলেই কেবল লাইফলাইন রেট ৪.৬৩ টাকা/ইউনিট প্রযোজ্য হয়। ৫১ ইউনিট হলেই প্রথম ০–৭৫ স্ল্যাবে ৫.২৬ টাকা হারে বিল হিসাব শুরু হয়।"}}]}]}</script>
+
+    <!-- Preconnect + non-render-blocking Fonts with display=swap for fast mobile load on slow BD networks -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"
+      />
+    </noscript>
+    <script type="module" crossorigin src="/electocal-bd/assets/index-WcxzJ6nV.js"></script>
+    <link rel="modulepreload" crossorigin href="/electocal-bd/assets/rolldown-runtime-Dl_DZoUm.js">
+    <link rel="modulepreload" crossorigin href="/electocal-bd/assets/vendor-icons-Ddv-b07F.js">
+    <link rel="modulepreload" crossorigin href="/electocal-bd/assets/vendor-react-CjOP5QE2.js">
+    <link rel="stylesheet" crossorigin href="/electocal-bd/assets/index-CdksUjMX.css">
+  <link rel="manifest" href="/electocal-bd/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/electocal-bd/registerSW.js"></script></head>
+  <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-amber-200 selection:text-slate-950">
+    <div id="root">
+    <div id="seo-prerender-shell" style="max-width:960px;margin:0 auto;padding:24px 16px;font-family:'DM Sans','Hind Siliguri',sans-serif;color:#0f172a;line-height:1.65;">
+      <header style="border-bottom:1px solid #e2e8f0;padding-bottom:12px;margin-bottom:20px;">
+        <a href="/" style="font-weight:800;font-size:18px;color:#0B1F3A;text-decoration:none;">ElectroCalc BD</a>
+        <nav aria-label="Breadcrumb" style="font-size:13px;color:#475569;margin-top:6px;">
+          <a href="/">Home</a> &rsaquo; <a href="/calculators">Calculators</a> &rsaquo; <span>Bangladesh Electricity Bill Calculator (বিদ্যুৎ বিল ক্যালকুলেটর)</span>
+        </nav>
+      </header>
+      <main>
+        <h1 style="font-size:26px;font-weight:800;color:#0B1F3A;margin:0 0 6px;">Bangladesh Electricity Bill Calculator (বিদ্যুৎ বিল ক্যালকুলেটর)</h1>
+        <p style="font-size:15px;font-weight:600;color:#b45309;margin:0 0 14px;">DESCO, DPDC, NESCO, BREB (পল্লী বিদ্যুৎ), BPDB ও WZPDCL-এর স্ল্যাব ভিত্তিক বিল হিসাব</p>
+        <p style="background:#ecfdf5;border:1px solid #a7f3d0;padding:12px 14px;border-radius:10px;color:#065f46;font-weight:500;">সংক্ষিপ্ত উত্তর: BERC জুন ২০২৬ আবাসিক LT-A ট্যারিফ অনুযায়ী ২৫০ ইউনিট বিদ্যুৎ খরচে (২ কিলোওয়াট স্যাংশন লোড, মিটার ভাড়া ০) এনার্জি চার্জ ৳১,৯১২ + ডিমান্ড চার্জ ৳৮৪ + ৫% ভ্যাট ৳৯৯.৮০ = মোট ৳২,০৯৫.৮০ টাকা বিল আসে।</p>
+        <section aria-label="Formula and Worked Example" style="margin:18px 0;padding:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+          <h2 style="font-size:16px;margin:0 0 6px;color:#0B1F3A;">Formula &amp; Worked Example (সূত্র ও উদাহরণ)</h2>
+          <p style="font-family:'JetBrains Mono',monospace;font-size:13px;margin:0 0 8px;"><strong>Formula:</strong> Total Bill = (Σ Slab Units × Slab Rate + Sanctioned kW × Demand Rate + Meter Rent) × (1 + VAT%)</p>
+          <p style="font-family:'JetBrains Mono',monospace;font-size:13px;margin:0;"><strong>Example:</strong> 40u Lifeline (2kW) = ৳282.66 | 100u (2kW) = ৳725.55 | 250u (2kW) = ৳2,095.80 | 500u (2kW) = ৳5,069.40.</p>
+        </section>
+        <article>
+          <h2 style="font-size:19px;color:#0B1F3A;">বাংলাদেশের বিদ্যুৎ বিল হিসাব করার সঠিক স্ল্যাব ও নিয়ম (২০২৬)</h2>
+          <p>বাংলাদেশে বিদ্যুৎ বিল হিসাব করতে হলে প্রগ্রেসিভ স্ল্যাব পদ্ধতি বুঝতে হবে। অনেকেই ভুল করে মোট ইউনিটকে একটি নির্দিষ্ট রেট দিয়ে গুণ করেন, যা সম্পূর্ণ ভুল। BERC জুন ২০২৬ আবাসিক LT-A ট্যারিফ অনুযায়ী মোট ব্যবহার ০ থেকে ৫০ ইউনিটের মধ্যে থাকলে লাইফলাইন গ্রাহক হিসেবে সব ইউনিট ৪.৬৩ টাকা দরে হিসাব হয়। কিন্তু ব্যবহার ৫১ ইউনিট অতিক্রম করলে লাইফলাইন সুবিধা প্রযোজ্য হয় না এবং প্রথম ধাপ থেকেই সাধারণ স্ল্যাব শুরু হয়।</p>
+        <p>সাধারণ আবাসিক স্ল্যাবগুলো হলো: প্রথম ০–৭৫ ইউনিট ৫.২৬ টাকা, ৭৬–২০০ ইউনিট ৮.৫০ টাকা, ২০১–৩০০ ইউনিট ৯.১০ টাকা, ৩০১–৪০০ ইউনিট ৯.৬২ টাকা, ৪০১–৬০০ ইউনিট ১৫.০১ টাকা এবং ৬০০ ইউনিটের বেশি অংশ ১৭.৩৫ টাকা। উদাহরণস্বরূপ, কেউ ২৫০ ইউনিট ব্যবহার করলে প্রথম ৭৫ ইউনিটের জন্য ৭৫ × ৫.২৬ = ৩৯৪.৫০ টাকা, পরবর্তী ১২৫ ইউনিটের জন্য ১২৫ × ৮.৫০ = ১,০৬২.৫০ টাকা এবং বাকি ৫০ ইউনিটের জন্য ৫০ × ৯.১০ = ৪৫৫.০০ টাকা—অর্থাৎ মোট এনার্জি চার্জ ১,৯১২.০০ টাকা।</p>
+        <p>এই এনার্জি চার্জের সাথে যোগ হয় অনুমোদিত লোড বা স্যাংশন লোডের ওপর ডিমান্ড চার্জ (প্রতি কিলোওয়াট ৪২ টাকা, ২ কিলোওয়াটে ৮৪ টাকা) এবং কোম্পানির মিটার হলে মিটার ভাড়া। এরপর মোট সাবটোটালের ওপর ৫% ভ্যাট যোগ হয়ে চূড়ান্ত প্রদেয় বিল তৈরি হয়। ভবিষ্যতে সরকার বা BERC ট্যারিফ পরিবর্তন করলে আমাদের ক্যালকুলেটরে প্রতিটি স্ল্যাবের দর নিজেরাই এডিট করে হিসাব করতে পারবেন।</p>
+        <p>পোস্টপেইড গ্রাহকদের ক্ষেত্রে প্রতি মাসে মিটারের পূর্ববর্তী ও বর্তমান রিডিংয়ের পার্থক্য মিলিয়ে দেখা জরুরি। অনেক সময় মিটার রিডার আনুমানিক (Average বা Estimated) বিল করলে পরের মাসে জমে থাকা ইউনিট একসাথে উচ্চ স্ল্যাবে ঢুকে অতিরিক্ত বিল চলে আসে। অন্যদিকে প্রিপেইড গ্রাহকদের ক্ষেত্রে প্রতি মাসে ব্যবহৃত মোট ইউনিট মাসিক স্ল্যাব অনুযায়ী হিসাব হয় এবং প্রতি মাসের প্রথম রিচার্জে ডিমান্ড চার্জ, মিটার ভাড়া ও ৫% ভ্যাট সমন্বয় করা হয়। আমাদের এই ক্যালকুলেটরে আপনার মোট ইউনিট, স্যাংশন লোড ও বিতরণ কোম্পানি (DESCO, DPDC, BREB, BPDB, NESCO বা WZPDCL) নির্বাচন করলেই প্রতিটি স্ল্যাবের আলাদা টাকা, মোট ভ্যাট এবং PDF বা Excel রিপোর্ট এক ক্লিকেই তৈরি হয়ে যাবে।</p>
+        </article>
+      <section aria-label="Frequently Asked Questions">
+        <h2>সাধারণ প্রশ্ন ও উত্তর (FAQ)</h2>
+        <dl>
+          <dt><strong>২৫০ ইউনিট বিদ্যুৎ খরচে কত টাকা বিল আসে?</strong></dt><dd>BERC জুন ২০২৬ আবাসিক LT-A রেটে ২ কিলোওয়াট স্যাংশন লোডে (মিটার ভাড়া ০ হলে) ২৫০ ইউনিটের বিল আসে ২,০৯৫.৮০ টাকা। কোম্পানির সিঙ্গেল-ফেজ মিটার ভাড়া ৪০ টাকা যোগ হলে বিল হবে ২,১৩৭.৮০ টাকা।</dd>
+          <dt><strong>লাইফলাইন বিদ্যুৎ রেট (৪.৬৩ টাকা) কারা পান?</strong></dt><dd>মাসিক মোট বিদ্যুৎ ব্যবহার ৫০ ইউনিট বা তার কম হলেই কেবল লাইফলাইন রেট ৪.৬৩ টাকা/ইউনিট প্রযোজ্য হয়। ৫১ ইউনিট হলেই প্রথম ০–৭৫ স্ল্যাবে ৫.২৬ টাকা হারে বিল হিসাব শুরু হয়।</dd>
+        </dl>
+      </section>
+        <nav aria-label="Related Calculators" style="margin-top:20px;padding-top:14px;border-top:1px solid #e2e8f0;">
+          <h2 style="font-size:16px;color:#0B1F3A;">Related Calculators (সম্পর্কিত ক্যালকুলেটর)</h2>
+          <ul>
+            <li><a href="/bill-check">কোন যন্ত্রে কত টাকা বিল আসছে ও স্ল্যাব জাম্প বাঁচানোর উপায় জানুন — Bill Check: Why Is My Electricity Bill High? (বিদ্যুৎ বিল বেশি কেন?)</a></li>
+          <li><a href="/prepaid-meter">রিচার্জের পর ভ্যাট, ডিমান্ড চার্জ, বকেয়া ও মিটার ভাড়া বাদে কত টাকা বিদ্যুৎ পাবেন দেখুন — Prepaid Meter Recharge Breakdown (প্রিপেইড মিটার রিচার্জ হিসাব)</a></li>
+          <li><a href="/power-converter">Watt↔Amp, kW↔kVA, kW↔HP, ওহমের সূত্র, যন্ত্রের ইউনিট (kWh) ও ভোল্টেজ ড্রপ — Power, Energy &amp; Electrical Conversions (পাওয়ার ও কনভার্সন টুলস)</a></li>
+          <li><a href="/solar-calculator">সোলার প্যানেল kWp, ব্যাটারি Ah, ইনভার্টার, MPPT ও বাংলাদেশ নেট মিটারিং গাইড — Solar PV, Battery Bank &amp; Net Metering Calculator (সোলার সিস্টেম হিসাব)</a></li>
+          </ul>
+        </nav>
+      </main>
+    </div></div>
+  </body>
+</html>

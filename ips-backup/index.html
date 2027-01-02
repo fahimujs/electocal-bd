@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="google-site-verification" content="pHfhXFcDTzPiEPviQUPId1SxDYUaT1YelgbvIbsi2Vo" />
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-N9PSNESJCR"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      window.gtag = gtag;
+      gtag('js', new Date());
+      gtag('config', 'G-N9PSNESJCR');
+      window.__ELECTROCALC_GA_INITIAL_PATH__ = window.location.pathname;
+    </script>
+
+    <script>
+      (function () {
+        try {
+          var desc = Object.getOwnPropertyDescriptor(window, 'fetch');
+          if (desc && desc.get && !desc.set && desc.configurable) {
+            Object.defineProperty(window, 'fetch', {
+              configurable: true,
+              enumerable: desc.enumerable,
+              get: desc.get,
+              set: function () {}
+            });
+          }
+        } catch (e) {}
+        window.addEventListener(
+          'error',
+          function (ev) {
+            var src = ev.filename || '';
+            var stack = (ev.error && ev.error.stack) || '';
+            var msg = ev.message || '';
+            if (
+              (src.indexOf('chrome-extension://') === 0 ||
+                src.indexOf('moz-extension://') === 0 ||
+                stack.indexOf('chrome-extension://') !== -1) &&
+              msg.indexOf('Cannot set property fetch') !== -1
+            ) {
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+      })();
+    </script>
+    <title>আইপিএস ব্যাকআপ হিসাব ও ব্যাটারি Ah সাইজ | ElectroCalc</title>
+    <meta name="description" content="আইপিএস ব্যাকআপ হিসাব করুন। ১২V/২৪V ব্যাটারি Ah, পিওর সাইন ওয়েভ আইপিএস VA, চার্জিং সময় ও ফ্রিজ-এসির স্টার্টিং সার্জ সতর্কতাসহ বাংলা গাইড।" />
+    <meta name="keywords" content="আইপিএস ব্যাকআপ হিসাব, IPS backup koto ghonta, IPS backup calculator Bangladesh, 200Ah battery backup time, IPS VA calculator, pure sine wave IPS Bangladesh" />
+    <link rel="canonical" href="https://electrocalcbd.xyz/ips-backup" />
+
+    <meta name="theme-color" content="#0B1F3A" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="ElectroCalc" />
+    <link rel="icon" type="image/svg+xml" href="/electocal-bd/icon.svg" />
+    <link rel="apple-touch-icon" href="/electocal-bd/apple-touch-icon.png" />
+
+    <!-- Open Graph Social Share Card (https://electrocalcbd.xyz) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ElectroCalc BD" />
+    <meta property="og:locale" content="bn_BD" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:url" content="https://electrocalcbd.xyz/ips-backup" />
+    <meta property="og:title" content="আইপিএস ব্যাকআপ হিসাব — ২০০Ah ব্যাটারিতে কত ঘণ্টা চলবে?" />
+    <meta property="og:description" content="ফ্যান, লাইট, টিভি ও রাউটারের লোড বসিয়ে আইপিএস ব্যাকআপ ঘণ্টা, সঠিক IPS VA সাইজ ও ব্যাটারি চার্জিং সময় বের করুন।" />
+    <meta property="og:image" content="https://electrocalcbd.xyz/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="আইপিএস ব্যাকআপ হিসাব — ২০০Ah ব্যাটারিতে কত ঘণ্টা চলবে?" />
+
+    <!-- Twitter / X Social Share Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="আইপিএস ব্যাকআপ হিসাব — ২০০Ah ব্যাটারিতে কত ঘণ্টা চলবে?" />
+    <meta name="twitter:description" content="ফ্যান, লাইট, টিভি ও রাউটারের লোড বসিয়ে আইপিএস ব্যাকআপ ঘণ্টা, সঠিক IPS VA সাইজ ও ব্যাটারি চার্জিং সময় বের করুন।" />
+    <meta name="twitter:image" content="https://electrocalcbd.xyz/og-image.jpg" />
+
+    <!-- Structured Data JSON-LD (Organization + WebSite + WebApplication + BreadcrumbList + FAQPage) -->
+    <script id="electrocalc-ld-json" type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://electrocalcbd.xyz/#organization","name":"ElectroCalc BD","url":"https://electrocalcbd.xyz/","logo":{"@type":"ImageObject","url":"https://electrocalcbd.xyz/pwa-512x512.png","width":512,"height":512}},{"@type":"WebApplication","@id":"https://electrocalcbd.xyz/ips-backup#webapp","name":"IPS Backup & Battery Calculator (আইপিএস ব্যাকআপ হিসাব) — ElectroCalc BD","url":"https://electrocalcbd.xyz/ips-backup","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, Android, iOS","inLanguage":["bn","en"],"description":"আইপিএস ব্যাকআপ হিসাব করুন। ১২V/২৪V ব্যাটারি Ah, পিওর সাইন ওয়েভ আইপিএস VA, চার্জিং সময় ও ফ্রিজ-এসির স্টার্টিং সার্জ সতর্কতাসহ বাংলা গাইড।","image":"https://electrocalcbd.xyz/og-image.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"BDT"},"publisher":{"@id":"https://electrocalcbd.xyz/#organization"}},{"@type":"BreadcrumbList","@id":"https://electrocalcbd.xyz/ips-backup#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"হোম (Home)","item":"https://electrocalcbd.xyz/"},{"@type":"ListItem","position":2,"name":"ক্যালকুলেটর (Calculators)","item":"https://electrocalcbd.xyz/calculators"},{"@type":"ListItem","position":3,"name":"IPS Backup & Battery Calculator (আইপিএস ব্যাকআপ হিসাব)","item":"https://electrocalcbd.xyz/ips-backup"}]},{"@type":"FAQPage","@id":"https://electrocalcbd.xyz/ips-backup#faq","mainEntity":[{"@type":"Question","name":"আইপিএস ব্যাকআপ কত ঘণ্টা পাওয়া যাবে? (IPS backup koto ghonta?)","acceptedAnswer":{"@type":"Answer","text":"১২V ২০০Ah ব্যাটারিতে ৫০% DoD ও ৮৫% দক্ষতায় ৩০০W লোডে প্রায় ৩.৪ ঘণ্টা, ২০০W লোডে প্রায় ৫.১ ঘণ্টা এবং ৫০০W লোডে প্রায় ২.০ ঘণ্টা ব্যাকআপ পাওয়া যায়। ব্যাটারির বয়স ও চার্জের অবস্থার ওপর ভিত্তি করে এটি কিছুটা কমবেশি হতে পারে।"}},{"@type":"Question","name":"৪টি ফ্যান ও ৫টি লাইটের জন্য কত VA আইপিএস লাগবে?","acceptedAnswer":{"@type":"Answer","text":"৪টি সিলিং ফ্যান (৪×৭৫W = ৩০০W) ও ৫টি LED লাইট (৫×১৫W = ৭৫W) মিলিয়ে মোট লোড ৩৭৫W। PF ০.৮ ও ২৫% মার্জিন ধরলে (৩৭৫÷০.৮)×১.২৫ = ৫৮৬ VA—তাই কমপক্ষে ৮০০ VA বা ১,০০০ VA পিওর সাইন ওয়েভ আইপিএস নেওয়া নিরাপদ।"}},{"@type":"Question","name":"সাধারণ আইপিএসে কি ফ্রিজ বা এসি চালানো যাবে?","acceptedAnswer":{"@type":"Answer","text":"ফ্রিজ চালানোর জন্য কমপক্ষে ১,৫০০–২,০০০ VA পিওর সাইন ওয়েভ আইপিএস দরকার কারণ ফ্রিজের কম্প্রেসর স্টার্টিং সার্জ অনেক বেশি। আর এসি চালানোর জন্য সাধারণ ১২V আইপিএস উপযুক্ত নয়—এজন্য উচ্চ ক্ষমতার ৩–৫ kVA (৪৮V) সোলার হাইব্রিড ইনভার্টার ও লিথিয়াম ব্যাটারি প্রয়োজন।"}}]}]}</script>
+
+    <!-- Preconnect + non-render-blocking Fonts with display=swap for fast mobile load on slow BD networks -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"
+      />
+    </noscript>
+    <script type="module" crossorigin src="/electocal-bd/assets/index-WcxzJ6nV.js"></script>
+    <link rel="modulepreload" crossorigin href="/electocal-bd/assets/rolldown-runtime-Dl_DZoUm.js">
+    <link rel="modulepreload" crossorigin href="/electocal-bd/assets/vendor-icons-Ddv-b07F.js">
+    <link rel="modulepreload" crossorigin href="/electocal-bd/assets/vendor-react-CjOP5QE2.js">
+    <link rel="stylesheet" crossorigin href="/electocal-bd/assets/index-CdksUjMX.css">
+  <link rel="manifest" href="/electocal-bd/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/electocal-bd/registerSW.js"></script></head>
+  <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-amber-200 selection:text-slate-950">
+    <div id="root">
+    <div id="seo-prerender-shell" style="max-width:960px;margin:0 auto;padding:24px 16px;font-family:'DM Sans','Hind Siliguri',sans-serif;color:#0f172a;line-height:1.65;">
+      <header style="border-bottom:1px solid #e2e8f0;padding-bottom:12px;margin-bottom:20px;">
+        <a href="/" style="font-weight:800;font-size:18px;color:#0B1F3A;text-decoration:none;">ElectroCalc BD</a>
+        <nav aria-label="Breadcrumb" style="font-size:13px;color:#475569;margin-top:6px;">
+          <a href="/">Home</a> &rsaquo; <a href="/calculators">Calculators</a> &rsaquo; <span>IPS Backup &amp; Battery Calculator (আইপিএস ব্যাকআপ হিসাব)</span>
+        </nav>
+      </header>
+      <main>
+        <h1 style="font-size:26px;font-weight:800;color:#0B1F3A;margin:0 0 6px;">IPS Backup &amp; Battery Calculator (আইপিএস ব্যাকআপ হিসাব)</h1>
+        <p style="font-size:15px;font-weight:600;color:#b45309;margin:0 0 14px;">সঠিক আইপিএস VA, ব্যাটারি Ah, ব্যাকআপ ঘণ্টা ও চার্জিং টাইম হিসাব করুন</p>
+        <p style="background:#ecfdf5;border:1px solid #a7f3d0;padding:12px 14px;border-radius:10px;color:#065f46;font-weight:500;">সংক্ষিপ্ত উত্তর: একটি ১২ ভোল্ট ২০০Ah টিউবুলার ব্যাটারিতে ৫০% DoD ও ৮৫% ইনভার্টার দক্ষতা ধরে ৩০০ ওয়াট লোড (৩টি সিলিং ফ্যান + ৪টি LED লাইট + রাউটার) চালালে ঠিক ৩.৪ ঘণ্টা ব্যাকআপ পাওয়া যাবে এবং কমপক্ষে ৬০০ VA (ভবিষ্যৎ সুবিধায় ৮০০–১০০০ VA) পিওর সাইন ওয়েভ আইপিএস প্রয়োজন।</p>
+        <section aria-label="Formula and Worked Example" style="margin:18px 0;padding:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+          <h2 style="font-size:16px;margin:0 0 6px;color:#0B1F3A;">Formula &amp; Worked Example (সূত্র ও উদাহরণ)</h2>
+          <p style="font-family:'JetBrains Mono',monospace;font-size:13px;margin:0 0 8px;"><strong>Formula:</strong> Backup Hours = (Battery Ah × Battery V × DoD × Efficiency) / Load W  |  VA = (Load W / PF) × Margin</p>
+          <p style="font-family:'JetBrains Mono',monospace;font-size:13px;margin:0;"><strong>Example:</strong> 300W load, 200Ah 12V battery, DoD 0.50, η 0.85 → (200 × 12 × 0.5 × 0.85) / 300 = 3.40 Hours; Required VA = (300/0.8)×1.25 = 468.75 VA → 600 VA standard IPS.</p>
+        </section>
+        <article>
+          <h2 style="font-size:19px;color:#0B1F3A;">আইপিএস ব্যাকআপ হিসাব, ব্যাটারি নির্বাচন ও ব্যবহার গাইড (বাংলাদেশ)</h2>
+          <p>আইপিএস ব্যাকআপ হিসাব সঠিকভাবে না করে অনেকেই বাজারে গিয়ে প্রয়োজনের চেয়ে ছোট বা ভুল আইপিএস কিনে ফেলেন। আইপিএস কেনার আগে দুটি আলাদা হিসাব করতে হয়: প্রথমটি হলো আইপিএস মেশিনের ক্ষমতা বা VA রেটিং (যা নির্ভর করে আপনি একসাথে কত ওয়াট লোড চালাবেন), আর দ্বিতীয়টি হলো ব্যাটারির ক্ষমতা বা Ah (যা নির্ধারণ করে বিদ্যুৎ চলে গেলে কত ঘণ্টা ব্যাকআপ পাবেন)।</p>
+        <p>ব্যাকআপ সময় বের করার আসল বৈজ্ঞানিক সূত্রটি হলো: ব্যাকআপ ঘণ্টা = (ব্যাটারি Ah × ব্যাটারি ভোল্টেজ × DoD × ইনভার্টার দক্ষতা) ÷ মোট লোড (ওয়াট)। এখানে DoD বা Depth of Discharge খুবই গুরুত্বপূর্ণ। সাধারণ লেড-অ্যাসিড টিউবুলার ব্যাটারি কখনোই ১০০% খালি করা উচিত নয়; ৫০% DoD ধরলে ব্যাটারি ৩ থেকে ৫ বছর ভালো সার্ভিস দেয়। আর আইপিএসের অভ্যন্তরীণ লস বাদে দক্ষতা সাধারণত ৮৫% (০.৮৫) ধরা হয়। তাই একটি ১২ ভোল্ট ২০০Ah ব্যাটারিতে ৩০০ ওয়াট লোডে কার্যকর ব্যাকআপ হবে (২০০ × ১২ × ০.৫০ × ০.৮৫) ÷ ৩০০ = ৩.৪ ঘণ্টা। লিথিয়াম (LiFePO4) ব্যাটারির ক্ষেত্রে DoD ৮০–৮৫% পর্যন্ত ব্যবহার করা যায়।</p>
+        <p>আইপিএস VA সাইজ নির্ণয়ের সময় মোট লোডকে পাওয়ার ফ্যাক্টর (সাধারণত ০.৮০) দিয়ে ভাগ করে ২০–২৫% সেফটি মার্জিন যোগ করতে হয়। যেমন ৩০০ ওয়াট লোডের জন্য (৩০০ ÷ ০.৮) × ১.২৫ = ৪৬৮.৭৫ VA, অর্থাৎ ন্যূনতম ৬০০ VA আইপিএস দরকার। তবে বাসায় ভবিষ্যতে একটি অতিরিক্ত ফ্যান বা টিভি যোগ করার পরিকল্পনা থাকলে ৮০০ VA বা ১০০০ VA পিওর সাইন ওয়েভ আইপিএস নেওয়া বুদ্ধিমানের কাজ। পিওর সাইন ওয়েভ আইপিএসে সিলিং ফ্যানের গুনগুন শব্দ হয় না এবং ফ্যানের কয়েল ও কম্পিউটারের পাওয়ার সাপ্লাই সুরক্ষিত থাকে।</p>
+        <p>আইপিএসে ফ্রিজ বা এসি চালানোর ক্ষেত্রে বিশেষ সতর্কতা প্রয়োজন। একটি সাধারণ ২০০ ওয়াট ফ্রিজ চালু হওয়ার মুহূর্তে (স্টার্টিং সার্জ) ৩ থেকে ৫ গুণ কারেন্ট অর্থাৎ ৮০০ থেকে ১,০০০ ওয়াট পর্যন্ত টানতে পারে। তাই ছোট ৬০০–৮০০ VA আইপিএসে ফ্রিজ দিলে ওভারলোড হয়ে ট্রিপ করে। এ ছাড়া ব্যাটারি সম্পূর্ণ চার্জ হতে কত ঘণ্টা লাগবে তা চার্জিং কারেন্টের ওপর নির্ভর করে—২০০Ah ব্যাটারি ৫০% ডিসচার্জ হলে ১৫A চার্জারে প্রায় ৮–৯ ঘণ্টা লাগে। তাই লোডশেডিং বেশি হলে ভালো মানের মাল্টি-স্টেজ স্মার্ট চার্জারযুক্ত আইপিএস বেছে নেওয়া জরুরি।</p>
+        </article>
+      <section aria-label="Frequently Asked Questions">
+        <h2>সাধারণ প্রশ্ন ও উত্তর (FAQ)</h2>
+        <dl>
+          <dt><strong>আইপিএস ব্যাকআপ কত ঘণ্টা পাওয়া যাবে? (IPS backup koto ghonta?)</strong></dt><dd>১২V ২০০Ah ব্যাটারিতে ৫০% DoD ও ৮৫% দক্ষতায় ৩০০W লোডে প্রায় ৩.৪ ঘণ্টা, ২০০W লোডে প্রায় ৫.১ ঘণ্টা এবং ৫০০W লোডে প্রায় ২.০ ঘণ্টা ব্যাকআপ পাওয়া যায়। ব্যাটারির বয়স ও চার্জের অবস্থার ওপর ভিত্তি করে এটি কিছুটা কমবেশি হতে পারে।</dd>
+          <dt><strong>৪টি ফ্যান ও ৫টি লাইটের জন্য কত VA আইপিএস লাগবে?</strong></dt><dd>৪টি সিলিং ফ্যান (৪×৭৫W = ৩০০W) ও ৫টি LED লাইট (৫×১৫W = ৭৫W) মিলিয়ে মোট লোড ৩৭৫W। PF ০.৮ ও ২৫% মার্জিন ধরলে (৩৭৫÷০.৮)×১.২৫ = ৫৮৬ VA—তাই কমপক্ষে ৮০০ VA বা ১,০০০ VA পিওর সাইন ওয়েভ আইপিএস নেওয়া নিরাপদ।</dd>
+          <dt><strong>সাধারণ আইপিএসে কি ফ্রিজ বা এসি চালানো যাবে?</strong></dt><dd>ফ্রিজ চালানোর জন্য কমপক্ষে ১,৫০০–২,০০০ VA পিওর সাইন ওয়েভ আইপিএস দরকার কারণ ফ্রিজের কম্প্রেসর স্টার্টিং সার্জ অনেক বেশি। আর এসি চালানোর জন্য সাধারণ ১২V আইপিএস উপযুক্ত নয়—এজন্য উচ্চ ক্ষমতার ৩–৫ kVA (৪৮V) সোলার হাইব্রিড ইনভার্টার ও লিথিয়াম ব্যাটারি প্রয়োজন।</dd>
+        </dl>
+      </section>
+        <nav aria-label="Related Calculators" style="margin-top:20px;padding-top:14px;border-top:1px solid #e2e8f0;">
+          <h2 style="font-size:16px;color:#0B1F3A;">Related Calculators (সম্পর্কিত ক্যালকুলেটর)</h2>
+          <ul>
+            <li><a href="/solar-calculator">সোলার প্যানেল kWp, ব্যাটারি Ah, ইনভার্টার, MPPT ও বাংলাদেশ নেট মিটারিং গাইড — Solar PV, Battery Bank &amp; Net Metering Calculator (সোলার সিস্টেম হিসাব)</a></li>
+          <li><a href="/power-converter">Watt↔Amp, kW↔kVA, kW↔HP, ওহমের সূত্র, যন্ত্রের ইউনিট (kWh) ও ভোল্টেজ ড্রপ — Power, Energy &amp; Electrical Conversions (পাওয়ার ও কনভার্সন টুলস)</a></li>
+          <li><a href="/bill-check">কোন যন্ত্রে কত টাকা বিল আসছে ও স্ল্যাব জাম্প বাঁচানোর উপায় জানুন — Bill Check: Why Is My Electricity Bill High? (বিদ্যুৎ বিল বেশি কেন?)</a></li>
+          <li><a href="/load-calculation">রুমভিত্তিক লোড শিডিউল, ডিমান্ড ফ্যাক্টর, ভেক্টর PF, R-Y-B ব্যালেন্স ও ফ্ল্যাট DB/MCB ডিজাইন — Electrical Load &amp; Building Design Calculator (ভবনের লোড ক্যালকুলেশন)</a></li>
+          </ul>
+        </nav>
+      </main>
+    </div></div>
+  </body>
+</html>

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="google-site-verification" content="pHfhXFcDTzPiEPviQUPId1SxDYUaT1YelgbvIbsi2Vo" />
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-N9PSNESJCR"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      window.gtag = gtag;
+      gtag('js', new Date());
+      gtag('config', 'G-N9PSNESJCR');
+      window.__ELECTROCALC_GA_INITIAL_PATH__ = window.location.pathname;
+    </script>
+
+    <script>
+      (function () {
+        try {
+          var desc = Object.getOwnPropertyDescriptor(window, 'fetch');
+          if (desc && desc.get && !desc.set && desc.configurable) {
+            Object.defineProperty(window, 'fetch', {
+              configurable: true,
+              enumerable: desc.enumerable,
+              get: desc.get,
+              set: function () {}
+            });
+          }
+        } catch (e) {}
+        window.addEventListener(
+          'error',
+          function (ev) {
+            var src = ev.filename || '';
+            var stack = (ev.error && ev.error.stack) || '';
+            var msg = ev.message || '';
+            if (
+              (src.indexOf('chrome-extension://') === 0 ||
+                src.indexOf('moz-extension://') === 0 ||
+                stack.indexOf('chrome-extension://') !== -1) &&
+              msg.indexOf('Cannot set property fetch') !== -1
+            ) {
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+      })();
+    </script>
+    <title>আর্থিং ডিজাইন ও বজ্রপাত সুরক্ষা (LPS) | ElectroCalc BD</title>
+    <meta name="description" content="মাটির রেজিস্টিভিটি অনুযায়ী আর্থিং রড ও পিট সংখ্যা (Dwight সূত্র), সাবস্টেশন ≤১Ω / ভবন &lt;৫Ω টার্গেট চেক এবং বজ্রপাত সুরক্ষা (LPS) হিসাব।" />
+    <meta name="keywords" content="earthing calculator Bangladesh, earth rod resistance Dwight formula, substation earthing 1 ohm, lightning protection LPS" />
+    <link rel="canonical" href="https://electrocalcbd.xyz/earthing-lightning" />
+
+    <meta name="theme-color" content="#0B1F3A" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="ElectroCalc" />
+    <link rel="icon" type="image/svg+xml" href="/electocal-bd/icon.svg" />
+    <link rel="apple-touch-icon" href="/electocal-bd/apple-touch-icon.png" />
+
+    <!-- Open Graph Social Share Card (https://electrocalcbd.xyz) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ElectroCalc BD" />
+    <meta property="og:locale" content="bn_BD" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:url" content="https://electrocalcbd.xyz/earthing-lightning" />
+    <meta property="og:title" content="আর্থিং রেজিস্ট্যান্স ও বজ্রপাত সুরক্ষা (LPS) ক্যালকুলেটর — ElectroCalc BD" />
+    <meta property="og:description" content="আর্থিং রড সংখ্যা, প্যারালাল পিট রেজিস্ট্যান্স ও IEC 62305 বজ্রপাত সুরক্ষা মূল্যায়ন করুন।" />
+    <meta property="og:image" content="https://electrocalcbd.xyz/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="আর্থিং রেজিস্ট্যান্স ও বজ্রপাত সুরক্ষা (LPS) ক্যালকুলেটর — ElectroCalc BD" />
+
+    <!-- Twitter / X Social Share Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="আর্থিং রেজিস্ট্যান্স ও বজ্রপাত সুরক্ষা (LPS) ক্যালকুলেটর — ElectroCalc BD" />
+    <meta name="twitter:description" content="আর্থিং রড সংখ্যা, প্যারালাল পিট রেজিস্ট্যান্স ও IEC 62305 বজ্রপাত সুরক্ষা মূল্যায়ন করুন।" />
+    <meta name="twitter:image" content="https://electrocalcbd.xyz/og-image.jpg" />
+
+    <!-- Structured Data JSON-LD (Organization + WebSite + WebApplication + BreadcrumbList + FAQPage) -->
+    <script id="electrocalc-ld-json" type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://electrocalcbd.xyz/#organization","name":"ElectroCalc BD","url":"https://electrocalcbd.xyz/","logo":{"@type":"ImageObject","url":"https://electrocalcbd.xyz/pwa-512x512.png","width":512,"height":512}},{"@type":"WebApplication","@id":"https://electrocalcbd.xyz/earthing-lightning#webapp","name":"Earthing & Lightning Protection Calculator (আর্থিং ও বজ্রপাত সুরক্ষা) — ElectroCalc BD","url":"https://electrocalcbd.xyz/earthing-lightning","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, Android, iOS","inLanguage":["bn","en"],"description":"মাটির রেজিস্টিভিটি অনুযায়ী আর্থিং রড ও পিট সংখ্যা (Dwight সূত্র), সাবস্টেশন ≤১Ω / ভবন <৫Ω টার্গেট চেক এবং বজ্রপাত সুরক্ষা (LPS) হিসাব।","image":"https://electrocalcbd.xyz/og-image.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"BDT"},"publisher":{"@id":"https://electrocalcbd.xyz/#organization"}},{"@type":"BreadcrumbList","@id":"https://electrocalcbd.xyz/earthing-lightning#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"হোম (Home)","item":"https://electrocalcbd.xyz/"},{"@type":"ListItem","position":2,"name":"ক্যালকুলেটর (Calculators)","item":"https://electrocalcbd.xyz/calculators"},{"@type":"ListItem","position":3,"name":"Earthing & Lightning Protection Calculator (আর্থিং ও বজ্রপাত সুরক্ষা)","item":"https://electrocalcbd.xyz/earthing-lightning"}]},{"@type":"FAQPage","@id":"https://electrocalcbd.xyz/earthing-lightning#faq","mainEntity":[{"@type":"Question","name":"ভবন ও সাবস্টেশনের আর্থ রেজিস্ট্যান্স কত ওহমের নিচে রাখা হয়?","acceptedAnswer":{"@type":"Answer","text":"প্রচলিত প্রকৌশল অনুশীলন অনুযায়ী সাবস্টেশনে ≤ ১ ওহম, সাধারণ ভবনে ৫ ওহমের নিচে এবং বজ্রপাত সুরক্ষা (LPS) পিটে ১০ ওহমের নিচে রাখা হয়।"}}]}]}</script>
+
+    <!-- Preconnect + non-render-blocking Fonts with display=swap for fast mobile load on slow BD networks -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"
+      />
+    </noscript>
+    <script type="module" crossorigin src="/electocal-bd/assets/index-WcxzJ6nV.js"></script>
+    <link rel="modulepreload" crossorigin href="/electocal-bd/assets/rolldown-runtime-Dl_DZoUm.js">
+    <link rel="modulepreload" crossorigin href="/electocal-bd/assets/vendor-icons-Ddv-b07F.js">
+    <link rel="modulepreload" crossorigin href="/electocal-bd/assets/vendor-react-CjOP5QE2.js">
+    <link rel="stylesheet" crossorigin href="/electocal-bd/assets/index-CdksUjMX.css">
+  <link rel="manifest" href="/electocal-bd/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/electocal-bd/registerSW.js"></script></head>
+  <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-amber-200 selection:text-slate-950">
+    <div id="root">
+    <div id="seo-prerender-shell" style="max-width:960px;margin:0 auto;padding:24px 16px;font-family:'DM Sans','Hind Siliguri',sans-serif;color:#0f172a;line-height:1.65;">
+      <header style="border-bottom:1px solid #e2e8f0;padding-bottom:12px;margin-bottom:20px;">
+        <a href="/" style="font-weight:800;font-size:18px;color:#0B1F3A;text-decoration:none;">ElectroCalc BD</a>
+        <nav aria-label="Breadcrumb" style="font-size:13px;color:#475569;margin-top:6px;">
+          <a href="/">Home</a> &rsaquo; <a href="/calculators">Calculators</a> &rsaquo; <span>Earthing &amp; Lightning Protection Calculator (আর্থিং ও বজ্রপাত সুরক্ষা)</span>
+        </nav>
+      </header>
+      <main>
+        <h1 style="font-size:26px;font-weight:800;color:#0B1F3A;margin:0 0 6px;">Earthing &amp; Lightning Protection Calculator (আর্থিং ও বজ্রপাত সুরক্ষা)</h1>
+        <p style="font-size:15px;font-weight:600;color:#b45309;margin:0 0 14px;">মাটির রেজিস্টিভিটি অনুযায়ী আর্থ পিট, Dwight ফর্মুলা ও IEC 62305 LPS গাইড</p>
+        <p style="background:#ecfdf5;border:1px solid #a7f3d0;padding:12px 14px;border-radius:10px;color:#065f46;font-weight:500;">একক আর্থ রডের রেজিস্ট্যান্স Dwight সূত্র R = (ρ / 2πL) × [ln(4L/d) − 1] দিয়ে নির্ণয় করা হয়। সাধারণত সাবস্টেশনে ≤ ১Ω, ভবনে &lt; ৫Ω এবং LPS পিটে &lt; ১০Ω লক্ষ্যমাত্রা ধরা হয়।</p>
+        <section aria-label="Formula and Worked Example" style="margin:18px 0;padding:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+          <h2 style="font-size:16px;margin:0 0 6px;color:#0B1F3A;">Formula &amp; Worked Example (সূত্র ও উদাহরণ)</h2>
+          <p style="font-family:'JetBrains Mono',monospace;font-size:13px;margin:0 0 8px;"><strong>Formula:</strong> R = (ρ / (2πL)) × [ln(4L / d) − 1]</p>
+          <p style="font-family:'JetBrains Mono',monospace;font-size:13px;margin:0;"><strong>Example:</strong> Alluvial clay soil ρ = 35 Ω·m, 3m rod (16mm dia): single rod R ≈ 10.4 Ω → parallel pits or chemical earthing required to reach &lt; 5 Ω.</p>
+        </section>
+        <article>
+          <h2 style="font-size:19px;color:#0B1F3A;">ভবন ও সাবস্টেশনের নিরাপদ আর্থিং ডিজাইন</h2>
+          <p>ভাল আর্থিং না থাকলে RCCB সঠিকভাবে কাজ করে না এবং যন্ত্রপাতির ধাতব বডিতে শক লাগে। আমাদের ক্যালকুলেটরে নির্ধারিত ওহম লক্ষ্যমাত্রা পূরণ না হলে স্পষ্ট FAIL সতর্কতা ও রিডিজাইন পরামর্শ দেখানো হয়।</p>
+        </article>
+      <section aria-label="Frequently Asked Questions">
+        <h2>সাধারণ প্রশ্ন ও উত্তর (FAQ)</h2>
+        <dl>
+          <dt><strong>ভবন ও সাবস্টেশনের আর্থ রেজিস্ট্যান্স কত ওহমের নিচে রাখা হয়?</strong></dt><dd>প্রচলিত প্রকৌশল অনুশীলন অনুযায়ী সাবস্টেশনে ≤ ১ ওহম, সাধারণ ভবনে ৫ ওহমের নিচে এবং বজ্রপাত সুরক্ষা (LPS) পিটে ১০ ওহমের নিচে রাখা হয়।</dd>
+        </dl>
+      </section>
+        <nav aria-label="Related Calculators" style="margin-top:20px;padding-top:14px;border-top:1px solid #e2e8f0;">
+          <h2 style="font-size:16px;color:#0B1F3A;">Related Calculators (সম্পর্কিত ক্যালকুলেটর)</h2>
+          <ul>
+            <li><a href="/substation-calculation">৫০ kW লিমিট, ট্রান্সফরমার kVA (৮০% রুল), HT/LT সুইচগিয়ার, শর্ট-সার্কিট Isc ও বাসবার সাইজিং — 11/0.415 kV Substation, Transformer &amp; Busbar Design (সাবস্টেশন হিসাব)</a></li>
+          <li><a href="/cable-size">সঠিক ডিরেটিং ফ্যাক্টর, Ib ≤ In ≤ Iz সমন্বয়, ভোল্টেজ ড্রপ ও আর্থ কন্টিনিউটি কন্ডাক্টর (ECC) — Cable Sizing, Derating &amp; Voltage Drop Calculator (কেবল সাইজ হিসাব)</a></li>
+          <li><a href="/circuit-breaker">MCB, MCCB, ACB, ট্রিপ কার্ভ (B/C/D), ৩০mA RCCB ও কেবল সমন্বয় যাচাই — Circuit Breaker &amp; Protection Sizing (সার্কিট ব্রেকার সাইজিং)</a></li>
+          <li><a href="/load-calculation">রুমভিত্তিক লোড শিডিউল, ডিমান্ড ফ্যাক্টর, ভেক্টর PF, R-Y-B ব্যালেন্স ও ফ্ল্যাট DB/MCB ডিজাইন — Electrical Load &amp; Building Design Calculator (ভবনের লোড ক্যালকুলেশন)</a></li>
+          </ul>
+        </nav>
+      </main>
+    </div></div>
+  </body>
+</html>

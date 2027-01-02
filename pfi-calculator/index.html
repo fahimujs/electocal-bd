@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="google-site-verification" content="pHfhXFcDTzPiEPviQUPId1SxDYUaT1YelgbvIbsi2Vo" />
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-N9PSNESJCR"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      window.gtag = gtag;
+      gtag('js', new Date());
+      gtag('config', 'G-N9PSNESJCR');
+      window.__ELECTROCALC_GA_INITIAL_PATH__ = window.location.pathname;
+    </script>
+
+    <script>
+      (function () {
+        try {
+          var desc = Object.getOwnPropertyDescriptor(window, 'fetch');
+          if (desc && desc.get && !desc.set && desc.configurable) {
+            Object.defineProperty(window, 'fetch', {
+              configurable: true,
+              enumerable: desc.enumerable,
+              get: desc.get,
+              set: function () {}
+            });
+          }
+        } catch (e) {}
+        window.addEventListener(
+          'error',
+          function (ev) {
+            var src = ev.filename || '';
+            var stack = (ev.error && ev.error.stack) || '';
+            var msg = ev.message || '';
+            if (
+              (src.indexOf('chrome-extension://') === 0 ||
+                src.indexOf('moz-extension://') === 0 ||
+                stack.indexOf('chrome-extension://') !== -1) &&
+              msg.indexOf('Cannot set property fetch') !== -1
+            ) {
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+      })();
+    </script>
+    <title>PFI ও APFC ক্যাপাসিটর ব্যাংক kVAR হিসাব | ElectroCalc BD</title>
+    <meta name="description" content="PFI ক্যাপাসিটর ব্যাংক kVAR, APFC স্টেপস, কারেন্ট ও kVA সাশ্রয় হিসাব করুন। DESCO/DPDC/BREB লো পাওয়ার ফ্যাক্টর জরিমানা এড়ানোর সহজ গাইড।" />
+    <meta name="keywords" content="PFI calculator Bangladesh, APFC capacitor bank sizing, kVAR calculation, power factor improvement, DESCO PF penalty" />
+    <link rel="canonical" href="https://electrocalcbd.xyz/pfi-calculator" />
+
+    <meta name="theme-color" content="#0B1F3A" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="ElectroCalc" />
+    <link rel="icon" type="image/svg+xml" href="/electocal-bd/icon.svg" />
+    <link rel="apple-touch-icon" href="/electocal-bd/apple-touch-icon.png" />
+
+    <!-- Open Graph Social Share Card (https://electrocalcbd.xyz) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ElectroCalc BD" />
+    <meta property="og:locale" content="bn_BD" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:url" content="https://electrocalcbd.xyz/pfi-calculator" />
+    <meta property="og:title" content="PFI / APFC ক্যাপাসিটর ব্যাংক ক্যালকুলেটর (kVAR হিসাব — বাংলাদেশ)" />
+    <meta property="og:description" content="পাওয়ার ফ্যাক্টর ০.৭৫ থেকে ০.৯৫ বা ০.৯৮ উন্নীত করতে কত kVAR ক্যাপাসিটর ব্যাংক লাগবে হিসাব করুন।" />
+    <meta property="og:image" content="https://electrocalcbd.xyz/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="PFI / APFC ক্যাপাসিটর ব্যাংক ক্যালকুলেটর (kVAR হিসাব — বাংলাদেশ)" />
+
+    <!-- Twitter / X Social Share Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="PFI / APFC ক্যাপাসিটর ব্যাংক ক্যালকুলেটর (kVAR হিসাব — বাংলাদেশ)" />
+    <meta name="twitter:description" content="পাওয়ার ফ্যাক্টর ০.৭৫ থেকে ০.৯৫ বা ০.৯৮ উন্নীত করতে কত kVAR ক্যাপাসিটর ব্যাংক লাগবে হিসাব করুন।" />
+    <meta name="twitter:image" content="https://electrocalcbd.xyz/og-image.jpg" />
+
+    <!-- Structured Data JSON-LD (Organization + WebSite + WebApplication + BreadcrumbList + FAQPage) -->
+    <script id="electrocalc-ld-json" type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://electrocalcbd.xyz/#organization","name":"ElectroCalc BD","url":"https://electrocalcbd.xyz/","logo":{"@type":"ImageObject","url":"https://electrocalcbd.xyz/pwa-512x512.png","width":512,"height":512}},{"@type":"WebApplication","@id":"https://electrocalcbd.xyz/pfi-calculator#webapp","name":"PFI / APFC Capacitor Bank Calculator (পাওয়ার ফ্যাক্টর ইমপ্রুভমেন্ট) — ElectroCalc BD","url":"https://electrocalcbd.xyz/pfi-calculator","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, Android, iOS","inLanguage":["bn","en"],"description":"PFI ক্যাপাসিটর ব্যাংক kVAR, APFC স্টেপস, কারেন্ট ও kVA সাশ্রয় হিসাব করুন। DESCO/DPDC/BREB লো পাওয়ার ফ্যাক্টর জরিমানা এড়ানোর সহজ গাইড।","image":"https://electrocalcbd.xyz/og-image.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"BDT"},"publisher":{"@id":"https://electrocalcbd.xyz/#organization"}},{"@type":"BreadcrumbList","@id":"https://electrocalcbd.xyz/pfi-calculator#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"হোম (Home)","item":"https://electrocalcbd.xyz/"},{"@type":"ListItem","position":2,"name":"ক্যালকুলেটর (Calculators)","item":"https://electrocalcbd.xyz/calculators"},{"@type":"ListItem","position":3,"name":"PFI / APFC Capacitor Bank Calculator (পাওয়ার ফ্যাক্টর ইমপ্রুভমেন্ট)","item":"https://electrocalcbd.xyz/pfi-calculator"}]},{"@type":"FAQPage","@id":"https://electrocalcbd.xyz/pfi-calculator#faq","mainEntity":[{"@type":"Question","name":"১০০ kW লোডে PF ০.৭৫ থেকে ০.৯৫ করতে কত kVAR ক্যাপাসিটর লাগবে?","acceptedAnswer":{"@type":"Answer","text":"সূত্র অনুযায়ী ১০০ × (tan(cos⁻¹ ০.৭৫) − tan(cos⁻¹ ০.৯৫)) = ৫৫.৩২ kVAR, অর্থাৎ ৬০ kVAR স্ট্যান্ডার্ড APFC ক্যাপাসিটর ব্যাংক নির্বাচন করতে হবে।"}}]}]}</script>
+
+    <!-- Preconnect + non-render-blocking Fonts with display=swap for fast mobile load on slow BD networks -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"
+      />
+    </noscript>
+    <script type="module" crossorigin src="/electocal-bd/assets/index-WcxzJ6nV.js"></script>
+    <link rel="modulepreload" crossorigin href="/electocal-bd/assets/rolldown-runtime-Dl_DZoUm.js">
+    <link rel="modulepreload" crossorigin href="/electocal-bd/assets/vendor-icons-Ddv-b07F.js">
+    <link rel="modulepreload" crossorigin href="/electocal-bd/assets/vendor-react-CjOP5QE2.js">
+    <link rel="stylesheet" crossorigin href="/electocal-bd/assets/index-CdksUjMX.css">
+  <link rel="manifest" href="/electocal-bd/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/electocal-bd/registerSW.js"></script></head>
+  <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-amber-200 selection:text-slate-950">
+    <div id="root">
+    <div id="seo-prerender-shell" style="max-width:960px;margin:0 auto;padding:24px 16px;font-family:'DM Sans','Hind Siliguri',sans-serif;color:#0f172a;line-height:1.65;">
+      <header style="border-bottom:1px solid #e2e8f0;padding-bottom:12px;margin-bottom:20px;">
+        <a href="/" style="font-weight:800;font-size:18px;color:#0B1F3A;text-decoration:none;">ElectroCalc BD</a>
+        <nav aria-label="Breadcrumb" style="font-size:13px;color:#475569;margin-top:6px;">
+          <a href="/">Home</a> &rsaquo; <a href="/calculators">Calculators</a> &rsaquo; <span>PFI / APFC Capacitor Bank Calculator (পাওয়ার ফ্যাক্টর ইমপ্রুভমেন্ট)</span>
+        </nav>
+      </header>
+      <main>
+        <h1 style="font-size:26px;font-weight:800;color:#0B1F3A;margin:0 0 6px;">PFI / APFC Capacitor Bank Calculator (পাওয়ার ফ্যাক্টর ইমপ্রুভমেন্ট)</h1>
+        <p style="font-size:15px;font-weight:600;color:#b45309;margin:0 0 14px;">প্রয়োজনীয় kVAR, অটোমেটিক APFC স্টেপস, kVA হ্রাস ও কারেন্ট সাশ্রয় হিসাব</p>
+        <p style="background:#ecfdf5;border:1px solid #a7f3d0;padding:12px 14px;border-radius:10px;color:#065f46;font-weight:500;">পাওয়ার ফ্যাক্টর উন্নীত করার প্রয়োজনীয় রিঅ্যাক্টিভ পাওয়ার হলো kVAR = kW × [tan(cos⁻¹ PF₁) − tan(cos⁻¹ PF₂)]। ১০০ kW লোডে PF ০.৭৫ থেকে ০.৯৫ করতে ৫৫.৩২ kVAR ক্যাপাসিটর প্রয়োজন।</p>
+        <section aria-label="Formula and Worked Example" style="margin:18px 0;padding:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+          <h2 style="font-size:16px;margin:0 0 6px;color:#0B1F3A;">Formula &amp; Worked Example (সূত্র ও উদাহরণ)</h2>
+          <p style="font-family:'JetBrains Mono',monospace;font-size:13px;margin:0 0 8px;"><strong>Formula:</strong> Qc (kVAR) = P (kW) × [tan(arccos(PF1)) − tan(arccos(PF2))]</p>
+          <p style="font-family:'JetBrains Mono',monospace;font-size:13px;margin:0;"><strong>Example:</strong> 100 kW, PF 0.75 → 0.95: 100 × (0.8819 − 0.3287) = 55.32 kVAR → 60 kVAR standard APFC bank.</p>
+        </section>
+        <article>
+          <h2 style="font-size:19px;color:#0B1F3A;">PFI ক্যাপাসিটর ব্যাংক সাইজিং ও ইউটিলিটি জরিমানা এড়ানোর উপায়</h2>
+          <p>বাংলাদেশে শিল্প ও বাণিজ্যিক গ্রাহকদের পাওয়ার ফ্যাক্টর ০.৯৫-এর নিচে নামলে বিতরণ সংস্থা অতিরিক্ত সারচার্জ বা জরিমানা আরোপ করে। সঠিক APFC (Automatic Power Factor Correction) প্যানেল বসালে শুধু জরিমানাই বাঁচে না, ট্রান্সফরমার ও কেবলের লোডিং কমে গিয়ে ভোল্টেজ স্থিতিশীল থাকে।</p>
+        </article>
+      <section aria-label="Frequently Asked Questions">
+        <h2>সাধারণ প্রশ্ন ও উত্তর (FAQ)</h2>
+        <dl>
+          <dt><strong>১০০ kW লোডে PF ০.৭৫ থেকে ০.৯৫ করতে কত kVAR ক্যাপাসিটর লাগবে?</strong></dt><dd>সূত্র অনুযায়ী ১০০ × (tan(cos⁻¹ ০.৭৫) − tan(cos⁻¹ ০.৯৫)) = ৫৫.৩২ kVAR, অর্থাৎ ৬০ kVAR স্ট্যান্ডার্ড APFC ক্যাপাসিটর ব্যাংক নির্বাচন করতে হবে।</dd>
+        </dl>
+      </section>
+        <nav aria-label="Related Calculators" style="margin-top:20px;padding-top:14px;border-top:1px solid #e2e8f0;">
+          <h2 style="font-size:16px;color:#0B1F3A;">Related Calculators (সম্পর্কিত ক্যালকুলেটর)</h2>
+          <ul>
+            <li><a href="/substation-calculation">৫০ kW লিমিট, ট্রান্সফরমার kVA (৮০% রুল), HT/LT সুইচগিয়ার, শর্ট-সার্কিট Isc ও বাসবার সাইজিং — 11/0.415 kV Substation, Transformer &amp; Busbar Design (সাবস্টেশন হিসাব)</a></li>
+          <li><a href="/motor-starter">৪০০V/৪১৫V মোটর FLA, DOL / Star-Delta / VFD নির্বাচন, OLR ও ফিডার কেবল — Motor Protection &amp; Starter Sizing (মোটর FLA ও স্টার্টার হিসাব)</a></li>
+          <li><a href="/generator-sizing">এসেনশিয়াল লোড, মোটর স্টার্টিং ভোল্টেজ ডিপ, স্ট্যান্ডার্ড জেনসেট kVA ও ATS নির্বাচন — Generator Sizing &amp; ATS Calculator (জেনারেটর সাইজিং ও ATS)</a></li>
+          <li><a href="/cable-size">সঠিক ডিরেটিং ফ্যাক্টর, Ib ≤ In ≤ Iz সমন্বয়, ভোল্টেজ ড্রপ ও আর্থ কন্টিনিউটি কন্ডাক্টর (ECC) — Cable Sizing, Derating &amp; Voltage Drop Calculator (কেবল সাইজ হিসাব)</a></li>
+          </ul>
+        </nav>
+      </main>
+    </div></div>
+  </body>
+</html>

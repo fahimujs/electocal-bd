@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="google-site-verification" content="pHfhXFcDTzPiEPviQUPId1SxDYUaT1YelgbvIbsi2Vo" />
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-N9PSNESJCR"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      window.gtag = gtag;
+      gtag('js', new Date());
+      gtag('config', 'G-N9PSNESJCR');
+      window.__ELECTROCALC_GA_INITIAL_PATH__ = window.location.pathname;
+    </script>
+
+    <script>
+      (function () {
+        try {
+          var desc = Object.getOwnPropertyDescriptor(window, 'fetch');
+          if (desc && desc.get && !desc.set && desc.configurable) {
+            Object.defineProperty(window, 'fetch', {
+              configurable: true,
+              enumerable: desc.enumerable,
+              get: desc.get,
+              set: function () {}
+            });
+          }
+        } catch (e) {}
+        window.addEventListener(
+          'error',
+          function (ev) {
+            var src = ev.filename || '';
+            var stack = (ev.error && ev.error.stack) || '';
+            var msg = ev.message || '';
+            if (
+              (src.indexOf('chrome-extension://') === 0 ||
+                src.indexOf('moz-extension://') === 0 ||
+                stack.indexOf('chrome-extension://') !== -1) &&
+              msg.indexOf('Cannot set property fetch') !== -1
+            ) {
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+      })();
+    </script>
+    <title>বিদ্যুৎ বিল, আইপিএস ও ইলেকট্রিক্যাল টুলস | ElectroCalc BD</title>
+    <meta name="description" content="বিদ্যুৎ বিল হিসাব, প্রিপেইড মিটার রিচার্জ, আইপিএস ব্যাকআপ, বাসা ওয়্যারিং খরচ, সাবস্টেশন ও কেবল সাইজ ক্যালকুলেটর (BNBC ২০২০ ও BERC ২০২৬)।" />
+    <meta name="keywords" content="ElectroCalc BD, Bangladesh electrical calculator, বিদ্যুৎ বিল হিসাব, বিদ্যুৎ বিল বেশি কেন, প্রিপেইড মিটার রিচার্জ, আইপিএস ব্যাকআপ হিসাব, বাসা ওয়্যারিং খরচ, জেনারেটর তেল খরচ, সাবস্টেশন হিসাব, কেবল সাইজ হিসাব, BNBC 2020, DESCO, DPDC, BREB, BPDB" />
+    <link rel="canonical" href="https://electrocalcbd.xyz/" />
+
+    <meta name="theme-color" content="#0B1F3A" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="ElectroCalc" />
+    <link rel="icon" type="image/svg+xml" href="/electocal-bd/icon.svg" />
+    <link rel="apple-touch-icon" href="/electocal-bd/apple-touch-icon.png" />
+
+    <!-- Open Graph Social Share Card (https://electrocalcbd.xyz) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ElectroCalc BD" />
+    <meta property="og:locale" content="bn_BD" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:url" content="https://electrocalcbd.xyz/" />
+    <meta property="og:title" content="বিদ্যুৎ বিল, আইপিএস ও ইলেকট্রিক্যাল ক্যালকুলেটর | ElectroCalc BD" />
+    <meta property="og:description" content="বিদ্যুৎ বিল বেশি কেন? প্রিপেইড মিটারে কত টাকা কাটে? আইপিএস ব্যাকআপ কত ঘণ্টা? বাসা ওয়্যারিং খরচ ও BNBC ২০২০ ইঞ্জিনিয়ারিং হিসাব এখন এক জায়গায়।" />
+    <meta property="og:image" content="https://electrocalcbd.xyz/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="বিদ্যুৎ বিল, আইপিএস ও ইলেকট্রিক্যাল ক্যালকুলেটর | ElectroCalc BD" />
+
+    <!-- Twitter / X Social Share Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="বিদ্যুৎ বিল, আইপিএস ও ইলেকট্রিক্যাল ক্যালকুলেটর | ElectroCalc BD" />
+    <meta name="twitter:description" content="বিদ্যুৎ বিল বেশি কেন? প্রিপেইড মিটারে কত টাকা কাটে? আইপিএস ব্যাকআপ কত ঘণ্টা? বাসা ওয়্যারিং খরচ ও BNBC ২০২০ ইঞ্জিনিয়ারিং হিসাব এখন এক জায়গায়।" />
+    <meta name="twitter:image" content="https://electrocalcbd.xyz/og-image.jpg" />
+
+    <!-- Structured Data JSON-LD (Organization + WebSite + WebApplication + BreadcrumbList + FAQPage) -->
+    <script id="electrocalc-ld-json" type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://electrocalcbd.xyz/#organization","name":"ElectroCalc BD","url":"https://electrocalcbd.xyz/","logo":{"@type":"ImageObject","url":"https://electrocalcbd.xyz/pwa-512x512.png","width":512,"height":512}},{"@type":"WebSite","@id":"https://electrocalcbd.xyz/#website","name":"ElectroCalc BD","url":"https://electrocalcbd.xyz/","inLanguage":["bn","en"],"publisher":{"@id":"https://electrocalcbd.xyz/#organization"}},{"@type":"WebApplication","@id":"https://electrocalcbd.xyz/#webapp","name":"ElectroCalc BD","url":"https://electrocalcbd.xyz/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, Android, iOS","inLanguage":["bn","en"],"description":"বিদ্যুৎ বিল হিসাব, প্রিপেইড মিটার রিচার্জ, আইপিএস ব্যাকআপ, বাসা ওয়্যারিং খরচ, সাবস্টেশন ও কেবল সাইজ ক্যালকুলেটর (BNBC ২০২০ ও BERC ২০২৬)।","image":"https://electrocalcbd.xyz/og-image.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"BDT"},"publisher":{"@id":"https://electrocalcbd.xyz/#organization"}},{"@type":"BreadcrumbList","@id":"https://electrocalcbd.xyz/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"হোম (Home)","item":"https://electrocalcbd.xyz/"}]},{"@type":"FAQPage","@id":"https://electrocalcbd.xyz/#faq","mainEntity":[{"@type":"Question","name":"বিদ্যুৎ বিল বেশি আসে কেন? (Why is my Bangladesh electricity bill high?)","acceptedAnswer":{"@type":"Answer","text":"বাংলাদেশের BERC আবাসিক LT-A ট্যারিফে ইউনিট বাড়লে স্ল্যাব রেট ধাপে ধাপে বাড়ে (০–৭৫ ইউনিট ৳৫.২৬ থেকে ৬০০+ ইউনিটে ৳১৭.৩৫)। এসি, গিজার, রাইস কুকার বা পুরোনো ফ্রিজের কারণে ৪০০ ইউনিট পার হলেই প্রতি অতিরিক্ত ইউনিটে ৳১৫.০১ হারে চার্জ বসে, সাথে স্যাংশন লোড অনুযায়ী ৳৪২/কিলোওয়াট ডিমান্ড চার্জ ও ৫% ভ্যাট যোগ হয়।"}},{"@type":"Question","name":"প্রিপেইড মিটারে রিচার্জ করলে টাকা কেটে নেয় কেন?","acceptedAnswer":{"@type":"Answer","text":"প্রিপেইড মিটারে রিচার্জ করার সময় প্রথমে ৫% ভ্যাট (রিচার্জ অঙ্কের ৫%), প্রতি মাসের ডিমান্ড চার্জ (প্রতি কিলোওয়াট ৳৪২), বকেয়া মাসের ডিমান্ড চার্জ (যদি থাকে) এবং কোম্পানির মিটার হলে মিটার ভাড়া (সিঙ্গেল ফেজ ৳৪০, থ্রি ফেজ ৳২৫০) কেটে নেওয়া হয়। বাকি টাকা মূল এনার্জি ক্রেডিট হিসেবে মিটারে যোগ হয়।"}},{"@type":"Question","name":"আইপিএস ব্যাকআপ কত ঘণ্টা পাওয়া যাবে?","acceptedAnswer":{"@type":"Answer","text":"ব্যাটারি ব্যাকআপের সূত্র হলো: ব্যাকআপ ঘণ্টা = (ব্যাটারি Ah × ভোল্টেজ × DoD × দক্ষতা) ÷ লোড (ওয়াট)। যেমন ২০০Ah ১২V ব্যাটারিতে ৫০% DoD ও ৮৫% দক্ষতায় ৩০০ ওয়াট লোড (৩টি ফ্যান ও ৪টি LED লাইট) প্রায় ৩.৪ ঘণ্টা চলবে।"}}]}]}</script>
+
+    <!-- Preconnect + non-render-blocking Fonts with display=swap for fast mobile load on slow BD networks -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"
+      />
+    </noscript>
+    <script type="module" crossorigin src="/electocal-bd/assets/index-WcxzJ6nV.js"></script>
+    <link rel="modulepreload" crossorigin href="/electocal-bd/assets/rolldown-runtime-Dl_DZoUm.js">
+    <link rel="modulepreload" crossorigin href="/electocal-bd/assets/vendor-icons-Ddv-b07F.js">
+    <link rel="modulepreload" crossorigin href="/electocal-bd/assets/vendor-react-CjOP5QE2.js">
+    <link rel="stylesheet" crossorigin href="/electocal-bd/assets/index-CdksUjMX.css">
+  <link rel="manifest" href="/electocal-bd/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/electocal-bd/registerSW.js"></script></head>
+  <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-amber-200 selection:text-slate-950">
+    <div id="root">
+    <div id="seo-prerender-shell" style="max-width:960px;margin:0 auto;padding:24px 16px;font-family:'DM Sans','Hind Siliguri',sans-serif;color:#0f172a;line-height:1.65;">
+      <header style="border-bottom:1px solid #e2e8f0;padding-bottom:12px;margin-bottom:20px;">
+        <a href="/" style="font-weight:800;font-size:18px;color:#0B1F3A;text-decoration:none;">ElectroCalc BD</a>
+        <nav aria-label="Breadcrumb" style="font-size:13px;color:#475569;margin-top:6px;">
+          <a href="/">Home</a> &rsaquo; <a href="/calculators">Calculators</a>
+        </nav>
+      </header>
+      <main>
+        <h1 style="font-size:26px;font-weight:800;color:#0B1F3A;margin:0 0 6px;">ElectroCalc BD — Bangladesh Electrical Calculators (BNBC 2020 &amp; BERC)</h1>
+        <p style="font-size:15px;font-weight:600;color:#b45309;margin:0 0 14px;">বিদ্যুৎ বিল হিসাব, প্রিপেইড রিচার্জ, আইপিএস ব্যাকআপ, বাসা ওয়্যারিং খরচ ও ইলেকট্রিক্যাল ডিজাইন</p>
+        <p style="background:#ecfdf5;border:1px solid #a7f3d0;padding:12px 14px;border-radius:10px;color:#065f46;font-weight:500;">বাংলাদেশের সাধারণ গ্রাহক, ইলেকট্রিশিয়ান এবং ইলেকট্রিক্যাল ইঞ্জিনিয়ারদের জন্য ElectroCalc BD তৈরি করা হয়েছে। এখানে BERC জুন ২০২৬ ট্যারিফ অনুযায়ী বিদ্যুৎ বিল ও প্রিপেইড মিটারের হিসাব, আইপিএস ব্যাকআপ, বাসা ওয়্যারিং BOQ, জেনারেটর ডিজেল খরচ এবং BNBC 2020 ও IEC মানদণ্ডে লোড, কেবল, ব্রেকার ও সাবস্টেশন ডিজাইন সম্পূর্ণ অফলাইনে করা যায়।</p>
+        <section aria-label="Formula and Worked Example" style="margin:18px 0;padding:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+          <h2 style="font-size:16px;margin:0 0 6px;color:#0B1F3A;">Formula &amp; Worked Example (সূত্র ও উদাহরণ)</h2>
+          <p style="font-family:'JetBrains Mono',monospace;font-size:13px;margin:0 0 8px;"><strong>Formula:</strong> P = V × I × PF (230V 1Φ) | P = √3 × VL × IL × PF (400V/415V 3Φ, 50Hz)</p>
+          <p style="font-family:'JetBrains Mono',monospace;font-size:13px;margin:0;"><strong>Example:</strong> 250 Units BERC LT-A (2 kW sanctioned) = ৳2,095.80 | 500৳ Prepaid Recharge = ৳351 Energy Credit | 300W on 200Ah 12V IPS = 3.40 Hours.</p>
+        </section>
+        <article>
+          <h2 style="font-size:19px;color:#0B1F3A;">বাংলাদেশের বিদ্যুৎ ও ইলেকট্রিক্যাল হিসাব এক প্ল্যাটফর্মে</h2>
+          <p>বাসাবাড়ির মাসিক বিদ্যুৎ বিল হঠাৎ বেড়ে গেলে বা প্রিপেইড মিটারে ৫০০ টাকা রিচার্জ করে কম ব্যালেন্স পেলে অনেকেই বিভ্রান্ত হন। ElectroCalc BD-এর প্রতিটি ক্যালকুলেটরে সূত্র, ধাপ-বাই-ধাপ হিসাব এবং বাংলায় সহজ ব্যাখ্যা দেওয়া আছে যাতে যে কেউ নিজে হাতে যাচাই করতে পারেন।</p>
+        <p>আবাসিক ব্যবহারকারীরা বিদ্যুৎ বিল চেক, প্রিপেইড মিটার রিচার্জ, আইপিএস ব্যাকআপ, বাসা ওয়্যারিং খরচ এবং জেনারেটর তেল খরচের হিসাব করতে পারবেন। পাশাপাশি ইলেকট্রিক্যাল ইঞ্জিনিয়ার ও শিক্ষার্থীরা লোড ক্যালকুলেশন, কেবল সাইজিং ও ভোল্টেজ ড্রপ, MCB/MCCB/RCCB নির্বাচন, ১১/০.৪১৫ কেভি সাবস্টেশন, PFI ক্যাপাসিটর ব্যাংক, সোলার ও আর্থিং ডিজাইন করে PDF ও Excel রিপোর্ট ডাউনলোড করতে পারবেন।</p>
+        </article>
+      <section aria-label="Frequently Asked Questions">
+        <h2>সাধারণ প্রশ্ন ও উত্তর (FAQ)</h2>
+        <dl>
+          <dt><strong>বিদ্যুৎ বিল বেশি আসে কেন? (Why is my Bangladesh electricity bill high?)</strong></dt><dd>বাংলাদেশের BERC আবাসিক LT-A ট্যারিফে ইউনিট বাড়লে স্ল্যাব রেট ধাপে ধাপে বাড়ে (০–৭৫ ইউনিট ৳৫.২৬ থেকে ৬০০+ ইউনিটে ৳১৭.৩৫)। এসি, গিজার, রাইস কুকার বা পুরোনো ফ্রিজের কারণে ৪০০ ইউনিট পার হলেই প্রতি অতিরিক্ত ইউনিটে ৳১৫.০১ হারে চার্জ বসে, সাথে স্যাংশন লোড অনুযায়ী ৳৪২/কিলোওয়াট ডিমান্ড চার্জ ও ৫% ভ্যাট যোগ হয়।</dd>
+          <dt><strong>প্রিপেইড মিটারে রিচার্জ করলে টাকা কেটে নেয় কেন?</strong></dt><dd>প্রিপেইড মিটারে রিচার্জ করার সময় প্রথমে ৫% ভ্যাট (রিচার্জ অঙ্কের ৫%), প্রতি মাসের ডিমান্ড চার্জ (প্রতি কিলোওয়াট ৳৪২), বকেয়া মাসের ডিমান্ড চার্জ (যদি থাকে) এবং কোম্পানির মিটার হলে মিটার ভাড়া (সিঙ্গেল ফেজ ৳৪০, থ্রি ফেজ ৳২৫০) কেটে নেওয়া হয়। বাকি টাকা মূল এনার্জি ক্রেডিট হিসেবে মিটারে যোগ হয়।</dd>
+          <dt><strong>আইপিএস ব্যাকআপ কত ঘণ্টা পাওয়া যাবে?</strong></dt><dd>ব্যাটারি ব্যাকআপের সূত্র হলো: ব্যাকআপ ঘণ্টা = (ব্যাটারি Ah × ভোল্টেজ × DoD × দক্ষতা) ÷ লোড (ওয়াট)। যেমন ২০০Ah ১২V ব্যাটারিতে ৫০% DoD ও ৮৫% দক্ষতায় ৩০০ ওয়াট লোড (৩টি ফ্যান ও ৪টি LED লাইট) প্রায় ৩.৪ ঘণ্টা চলবে।</dd>
+        </dl>
+      </section>
+        <nav aria-label="Related Calculators" style="margin-top:20px;padding-top:14px;border-top:1px solid #e2e8f0;">
+          <h2 style="font-size:16px;color:#0B1F3A;">Related Calculators (সম্পর্কিত ক্যালকুলেটর)</h2>
+          <ul>
+            <li><a href="/bill-check">কোন যন্ত্রে কত টাকা বিল আসছে ও স্ল্যাব জাম্প বাঁচানোর উপায় জানুন — Bill Check: Why Is My Electricity Bill High? (বিদ্যুৎ বিল বেশি কেন?)</a></li>
+          <li><a href="/prepaid-meter">রিচার্জের পর ভ্যাট, ডিমান্ড চার্জ, বকেয়া ও মিটার ভাড়া বাদে কত টাকা বিদ্যুৎ পাবেন দেখুন — Prepaid Meter Recharge Breakdown (প্রিপেইড মিটার রিচার্জ হিসাব)</a></li>
+          <li><a href="/ips-backup">সঠিক আইপিএস VA, ব্যাটারি Ah, ব্যাকআপ ঘণ্টা ও চার্জিং টাইম হিসাব করুন — IPS Backup &amp; Battery Calculator (আইপিএস ব্যাকআপ হিসাব)</a></li>
+          <li><a href="/wiring-cost">রুম ও ফ্ল্যাট অনুযায়ী তার, কনডুইট, সুইচ-সকেট, এমসিবি, আরসিসিবি ও মজুরির পূর্ণাঙ্গ এস্টিমেট — House Wiring Cost / BOQ Estimate (বাসা ওয়্যারিং খরচ ও BOQ হিসাব)</a></li>
+          <li><a href="/generator-fuel">ঘণ্টা, দৈনিক ও মাসিক ডিজেল খরচ, প্রতি ইউনিট (kWh) ব্যয় ও গ্রিড বিদ্যুতের সাথে তুলনা — Generator Fuel Cost Calculator (জেনারেটর তেল খরচ হিসাব)</a></li>
+          <li><a href="/substation-calculation">৫০ kW লিমিট, ট্রান্সফরমার kVA (৮০% রুল), HT/LT সুইচগিয়ার, শর্ট-সার্কিট Isc ও বাসবার সাইজিং — 11/0.415 kV Substation, Transformer &amp; Busbar Design (সাবস্টেশন হিসাব)</a></li>
+          <li><a href="/cable-size">সঠিক ডিরেটিং ফ্যাক্টর, Ib ≤ In ≤ Iz সমন্বয়, ভোল্টেজ ড্রপ ও আর্থ কন্টিনিউটি কন্ডাক্টর (ECC) — Cable Sizing, Derating &amp; Voltage Drop Calculator (কেবল সাইজ হিসাব)</a></li>
+          </ul>
+        </nav>
+      </main>
+    </div></div>
+  </body>
+</html>

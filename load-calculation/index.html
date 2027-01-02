@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="google-site-verification" content="pHfhXFcDTzPiEPviQUPId1SxDYUaT1YelgbvIbsi2Vo" />
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-N9PSNESJCR"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      window.gtag = gtag;
+      gtag('js', new Date());
+      gtag('config', 'G-N9PSNESJCR');
+      window.__ELECTROCALC_GA_INITIAL_PATH__ = window.location.pathname;
+    </script>
+
+    <script>
+      (function () {
+        try {
+          var desc = Object.getOwnPropertyDescriptor(window, 'fetch');
+          if (desc && desc.get && !desc.set && desc.configurable) {
+            Object.defineProperty(window, 'fetch', {
+              configurable: true,
+              enumerable: desc.enumerable,
+              get: desc.get,
+              set: function () {}
+            });
+          }
+        } catch (e) {}
+        window.addEventListener(
+          'error',
+          function (ev) {
+            var src = ev.filename || '';
+            var stack = (ev.error && ev.error.stack) || '';
+            var msg = ev.message || '';
+            if (
+              (src.indexOf('chrome-extension://') === 0 ||
+                src.indexOf('moz-extension://') === 0 ||
+                stack.indexOf('chrome-extension://') !== -1) &&
+              msg.indexOf('Cannot set property fetch') !== -1
+            ) {
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+      })();
+    </script>
+    <title>ভবনের লোড ক্যালকুলেশন ও DB শিডিউল (BNBC) | ElectroCalc</title>
+    <meta name="description" content="ভবনের রুমভিত্তিক লোড ক্যালকুলেশন, ডিমান্ড ফ্যাক্টর, ভেক্টর পাওয়ার ফ্যাক্টর, R-Y-B ফেজ ব্যালেন্স, ফ্ল্যাট DB/MCB শিডিউল ও মেইন ব্রেকার সাইজিং।" />
+    <meta name="keywords" content="ভবনের লোড ক্যালকুলেশন, electrical load calculation Bangladesh, building load schedule, demand factor calculator, vector power factor, DB MCB schedule, BNBC 2020 load" />
+    <link rel="canonical" href="https://electrocalcbd.xyz/load-calculation" />
+
+    <meta name="theme-color" content="#0B1F3A" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="ElectroCalc" />
+    <link rel="icon" type="image/svg+xml" href="/electocal-bd/icon.svg" />
+    <link rel="apple-touch-icon" href="/electocal-bd/apple-touch-icon.png" />
+
+    <!-- Open Graph Social Share Card (https://electrocalcbd.xyz) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ElectroCalc BD" />
+    <meta property="og:locale" content="bn_BD" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:url" content="https://electrocalcbd.xyz/load-calculation" />
+    <meta property="og:title" content="ভবনের ইলেকট্রিক্যাল লোড ক্যালকুলেশন ও DB শিডিউল — ElectroCalc BD" />
+    <meta property="og:description" content="বহুতল ফ্ল্যাট বা বাণিজ্যিক ভবনের Connected Load, Maximum Demand (kW/kVA), ভেক্টর PF এবং R-Y-B ফেজ ব্যালেন্স হিসাব করুন।" />
+    <meta property="og:image" content="https://electrocalcbd.xyz/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ভবনের ইলেকট্রিক্যাল লোড ক্যালকুলেশন ও DB শিডিউল — ElectroCalc BD" />
+
+    <!-- Twitter / X Social Share Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ভবনের ইলেকট্রিক্যাল লোড ক্যালকুলেশন ও DB শিডিউল — ElectroCalc BD" />
+    <meta name="twitter:description" content="বহুতল ফ্ল্যাট বা বাণিজ্যিক ভবনের Connected Load, Maximum Demand (kW/kVA), ভেক্টর PF এবং R-Y-B ফেজ ব্যালেন্স হিসাব করুন।" />
+    <meta name="twitter:image" content="https://electrocalcbd.xyz/og-image.jpg" />
+
+    <!-- Structured Data JSON-LD (Organization + WebSite + WebApplication + BreadcrumbList + FAQPage) -->
+    <script id="electrocalc-ld-json" type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://electrocalcbd.xyz/#organization","name":"ElectroCalc BD","url":"https://electrocalcbd.xyz/","logo":{"@type":"ImageObject","url":"https://electrocalcbd.xyz/pwa-512x512.png","width":512,"height":512}},{"@type":"WebApplication","@id":"https://electrocalcbd.xyz/load-calculation#webapp","name":"Electrical Load & Building Design Calculator (ভবনের লোড ক্যালকুলেশন) — ElectroCalc BD","url":"https://electrocalcbd.xyz/load-calculation","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, Android, iOS","inLanguage":["bn","en"],"description":"ভবনের রুমভিত্তিক লোড ক্যালকুলেশন, ডিমান্ড ফ্যাক্টর, ভেক্টর পাওয়ার ফ্যাক্টর, R-Y-B ফেজ ব্যালেন্স, ফ্ল্যাট DB/MCB শিডিউল ও মেইন ব্রেকার সাইজিং।","image":"https://electrocalcbd.xyz/og-image.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"BDT"},"publisher":{"@id":"https://electrocalcbd.xyz/#organization"}},{"@type":"BreadcrumbList","@id":"https://electrocalcbd.xyz/load-calculation#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"হোম (Home)","item":"https://electrocalcbd.xyz/"},{"@type":"ListItem","position":2,"name":"ক্যালকুলেটর (Calculators)","item":"https://electrocalcbd.xyz/calculators"},{"@type":"ListItem","position":3,"name":"Electrical Load & Building Design Calculator (ভবনের লোড ক্যালকুলেশন)","item":"https://electrocalcbd.xyz/load-calculation"}]},{"@type":"FAQPage","@id":"https://electrocalcbd.xyz/load-calculation#faq","mainEntity":[{"@type":"Question","name":"ভবনের লোড হিসাব করার সময় ডিমান্ড ফ্যাক্টর কেন প্রয়োগ করা হয়?","acceptedAnswer":{"@type":"Answer","text":"ভবনের সব লাইট, ফ্যান, সকেট ও এসি একসাথে ১০০% চলে না। তাই বাস্তব সর্বোচ্চ চাহিদা (Maximum Demand) নির্ণয়ের জন্য প্রতিটি ক্যাটাগরিতে উপযুক্ত ডিমান্ড ফ্যাক্টর গুণ করা হয়।"}},{"@type":"Question","name":"৬টি ফ্ল্যাটের ২০.২২ kW ভবনের মেইন ব্রেকার কত অ্যাম্পিয়ার হয়?","acceptedAnswer":{"@type":"Answer","text":"ডিমান্ড ফ্যাক্টর ০.৮০ ধরলে MD = ১৬.১৭৬ kW, ভেক্টর PF = ০.৮৪৪, ১৯.১৬৬ kVA এবং ৪০০V থ্রি-ফেজে মেইন ব্রেকার ৪০ অ্যাম্পিয়ার নির্ধারিত হয়।"}}]}]}</script>
+
+    <!-- Preconnect + non-render-blocking Fonts with display=swap for fast mobile load on slow BD networks -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"
+      />
+    </noscript>
+    <script type="module" crossorigin src="/electocal-bd/assets/index-WcxzJ6nV.js"></script>
+    <link rel="modulepreload" crossorigin href="/electocal-bd/assets/rolldown-runtime-Dl_DZoUm.js">
+    <link rel="modulepreload" crossorigin href="/electocal-bd/assets/vendor-icons-Ddv-b07F.js">
+    <link rel="modulepreload" crossorigin href="/electocal-bd/assets/vendor-react-CjOP5QE2.js">
+    <link rel="stylesheet" crossorigin href="/electocal-bd/assets/index-CdksUjMX.css">
+  <link rel="manifest" href="/electocal-bd/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/electocal-bd/registerSW.js"></script></head>
+  <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-amber-200 selection:text-slate-950">
+    <div id="root">
+    <div id="seo-prerender-shell" style="max-width:960px;margin:0 auto;padding:24px 16px;font-family:'DM Sans','Hind Siliguri',sans-serif;color:#0f172a;line-height:1.65;">
+      <header style="border-bottom:1px solid #e2e8f0;padding-bottom:12px;margin-bottom:20px;">
+        <a href="/" style="font-weight:800;font-size:18px;color:#0B1F3A;text-decoration:none;">ElectroCalc BD</a>
+        <nav aria-label="Breadcrumb" style="font-size:13px;color:#475569;margin-top:6px;">
+          <a href="/">Home</a> &rsaquo; <a href="/calculators">Calculators</a> &rsaquo; <span>Electrical Load &amp; Building Design Calculator (ভবনের লোড ক্যালকুলেশন)</span>
+        </nav>
+      </header>
+      <main>
+        <h1 style="font-size:26px;font-weight:800;color:#0B1F3A;margin:0 0 6px;">Electrical Load &amp; Building Design Calculator (ভবনের লোড ক্যালকুলেশন)</h1>
+        <p style="font-size:15px;font-weight:600;color:#b45309;margin:0 0 14px;">রুমভিত্তিক লোড শিডিউল, ডিমান্ড ফ্যাক্টর, ভেক্টর PF, R-Y-B ব্যালেন্স ও ফ্ল্যাট DB/MCB ডিজাইন</p>
+        <p style="background:#ecfdf5;border:1px solid #a7f3d0;padding:12px 14px;border-radius:10px;color:#065f46;font-weight:500;">সংক্ষিপ্ত উত্তর: ভবনের প্রতিটি রুমের লোড যোগ করে কানেক্টেড লোড (CL) এবং ক্যাটাগরিভিত্তিক ডিমান্ড ফ্যাক্টর (DF) গুণ করে ম্যাক্সিমাম ডিমান্ড (MD) বের করা হয়। যেমন ৬-ফ্ল্যাটের আবাসিক ভবনে ২০.২২ kW কানেক্টেড লোডে MD ১৬.১৭৬ kW, প্রকৃত kVA ১৯.১৬৬, ভেক্টর PF ০.৮৪৪ এবং মেইন ব্রেকার ৪০A (৩-ফেজ ৪০০V)।</p>
+        <section aria-label="Formula and Worked Example" style="margin:18px 0;padding:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+          <h2 style="font-size:16px;margin:0 0 6px;color:#0B1F3A;">Formula &amp; Worked Example (সূত্র ও উদাহরণ)</h2>
+          <p style="font-family:'JetBrains Mono',monospace;font-size:13px;margin:0 0 8px;"><strong>Formula:</strong> MD (kW) = Σ(Category CL × DF)  |  Overall PF = ΣkW / √(ΣkW² + ΣkVAR²)  |  kVA = MD / PF</p>
+          <p style="font-family:'JetBrains Mono',monospace;font-size:13px;margin:0;"><strong>Example:</strong> 6-Flat Residential Building: Connected Load 20.22 kW → MD 16.176 kW, Apparent 19.166 kVA, Vector PF 0.844, Main Breaker 40 A (3Φ 400V).</p>
+        </section>
+        <article>
+          <h2 style="font-size:19px;color:#0B1F3A;">ভবনের ইলেকট্রিক্যাল লোড ক্যালকুলেশন ও DB শিডিউল গাইড (BNBC ২০২০)</h2>
+          <p>একটি আবাসিক ফ্ল্যাট, বহুতল ভবন বা বাণিজ্যিক মার্কেটের বৈদ্যুতিক ডিজাইনের প্রথম ও সবচেয়ে গুরুত্বপূর্ণ ধাপ হলো সঠিক লোড ক্যালকুলেশন। প্রথমে প্রতিটি ফ্লোর ও রুমের লাইট, সিলিং ফ্যান, ১৩A সকেট, ১.৫–২ টন এসি, গিজার, ফ্রিজ, পানির পাম্প ও লিফটের ওয়াট তালিকাভুক্ত করে মোট কানেক্টেড লোড (Connected Load) নির্ণয় করা হয়। বাংলাদেশের প্রচলিত আবাসিক ও বাণিজ্যিক নকশায় ২৩০ ভোল্ট সিঙ্গেল ফেজ এবং ৪০০ ভোল্ট থ্রি ফেজ (৫০ হার্জ) সরবরাহ ধরে হিসাব করা হয়।</p>
+        <p>দ্বিতীয় ধাপে ক্যাটাগরিভিত্তিক ডিমান্ড ফ্যাক্টর (Demand Factor) প্রয়োগ করে ম্যাক্সিমাম ডিমান্ড (MD) বের করতে হয়। বাস্তবে কোনো ভবনের সব লাইট, সকেট, গিজার ও এসি একই মুহূর্তে ১০০% ক্ষমতায় চলে না। তাই লাইটিং, ফ্যান, জেনারেল সকেট ও এসির আলাদা ডিমান্ড ফ্যাক্টর বসিয়ে বাস্তবসম্মত সর্বোচ্চ চাহিদা (kW) হিসাব করা হয়। আমাদের টুলে প্রচলিত প্র্যাকটিস মানগুলো ডিফল্ট হিসেবে দেওয়া আছে এবং আপনি আপনার প্রকল্পের BNBC 2020 Part 8 অনুমোদিত মান অনুযায়ী সেগুলো পরিবর্তন করতে পারবেন।</p>
+        <p>তৃতীয়ত, মিশ্র লোডে সাধারণ একটি বড় ভুল অনেকেই করেন—পাওয়ার ফ্যাক্টরের সাধারণ গাণিতিক গড় করে ফেলা, যা সম্পূর্ণ ভুল। সঠিক প্রকৌশল পদ্ধতি হলো প্রতিটি ক্যাটাগরির অ্যাক্টিভ পাওয়ার (kW) এবং রিঅ্যাক্টিভ পাওয়ার (kVAR = kW × tan φ) আলাদাভাবে যোগ করে ভেক্টর সূত্র Overall PF = ΣkW ÷ √(ΣkW² + ΣkVAR²) এবং মোট kVA = MD ÷ PF নির্ণয় করা। এ ছাড়া থ্রি-ফেজ ভবনে প্রতিটি ফ্ল্যাট বা লোডকে R, Y এবং B—এই তিন ফেজে সমানভাবে ভাগ করে ফেজ আনব্যালেন্স ১৫%-এর নিচে রাখতে হয়, নইলে নিউট্রালে অতিরিক্ত কারেন্ট প্রবাহিত হয়।</p>
+        <p>লোড ক্যালকুলেশন শেষে আরেকটি সাধারণ ভুল হলো ৫০ কিলোওয়াট ইউটিলিটি সীমা যাচাই না করা। ম্যাক্সিমাম ডিমান্ড ৫০ kW-এর বেশি হলে DESCO, DPDC, BPDB বা BREB-এর নিয়ম অনুযায়ী নিজস্ব ১১/০.৪১৫ কেভি সাবস্টেশন পরিকল্পনা করতে হয়। এই ক্যালকুলেটরে তৈরি করা রুম ও ফ্ল্যাট শিডিউল সেভ করে সরাসরি আমাদের বাসা ওয়্যারিং খরচ (BOQ), কেবল সাইজ এবং সাবস্টেশন ক্যালকুলেটরে ব্যবহার করে পূর্ণাঙ্গ PDF ও Excel লোড শিডিউল ডাউনলোড করা যায়।</p>
+        </article>
+      <section aria-label="Frequently Asked Questions">
+        <h2>সাধারণ প্রশ্ন ও উত্তর (FAQ)</h2>
+        <dl>
+          <dt><strong>ভবনের লোড হিসাব করার সময় ডিমান্ড ফ্যাক্টর কেন প্রয়োগ করা হয়?</strong></dt><dd>ভবনের সব লাইট, ফ্যান, সকেট ও এসি একসাথে ১০০% চলে না। তাই বাস্তব সর্বোচ্চ চাহিদা (Maximum Demand) নির্ণয়ের জন্য প্রতিটি ক্যাটাগরিতে উপযুক্ত ডিমান্ড ফ্যাক্টর গুণ করা হয়।</dd>
+          <dt><strong>৬টি ফ্ল্যাটের ২০.২২ kW ভবনের মেইন ব্রেকার কত অ্যাম্পিয়ার হয়?</strong></dt><dd>ডিমান্ড ফ্যাক্টর ০.৮০ ধরলে MD = ১৬.১৭৬ kW, ভেক্টর PF = ০.৮৪৪, ১৯.১৬৬ kVA এবং ৪০০V থ্রি-ফেজে মেইন ব্রেকার ৪০ অ্যাম্পিয়ার নির্ধারিত হয়।</dd>
+        </dl>
+      </section>
+        <nav aria-label="Related Calculators" style="margin-top:20px;padding-top:14px;border-top:1px solid #e2e8f0;">
+          <h2 style="font-size:16px;color:#0B1F3A;">Related Calculators (সম্পর্কিত ক্যালকুলেটর)</h2>
+          <ul>
+            <li><a href="/wiring-cost">রুম ও ফ্ল্যাট অনুযায়ী তার, কনডুইট, সুইচ-সকেট, এমসিবি, আরসিসিবি ও মজুরির পূর্ণাঙ্গ এস্টিমেট — House Wiring Cost / BOQ Estimate (বাসা ওয়্যারিং খরচ ও BOQ হিসাব)</a></li>
+          <li><a href="/cable-size">সঠিক ডিরেটিং ফ্যাক্টর, Ib ≤ In ≤ Iz সমন্বয়, ভোল্টেজ ড্রপ ও আর্থ কন্টিনিউটি কন্ডাক্টর (ECC) — Cable Sizing, Derating &amp; Voltage Drop Calculator (কেবল সাইজ হিসাব)</a></li>
+          <li><a href="/circuit-breaker">MCB, MCCB, ACB, ট্রিপ কার্ভ (B/C/D), ৩০mA RCCB ও কেবল সমন্বয় যাচাই — Circuit Breaker &amp; Protection Sizing (সার্কিট ব্রেকার সাইজিং)</a></li>
+          <li><a href="/substation-calculation">৫০ kW লিমিট, ট্রান্সফরমার kVA (৮০% রুল), HT/LT সুইচগিয়ার, শর্ট-সার্কিট Isc ও বাসবার সাইজিং — 11/0.415 kV Substation, Transformer &amp; Busbar Design (সাবস্টেশন হিসাব)</a></li>
+          </ul>
+        </nav>
+      </main>
+    </div></div>
+  </body>
+</html>
