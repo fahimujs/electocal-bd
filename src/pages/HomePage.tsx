@@ -11,6 +11,7 @@ import {
 import { CALCULATOR_DIRECTORY } from '../data/bnbcData';
 import { CalculatorCategory, CalculatorMeta, PageId } from '../types/electrical';
 import { CalcIcon } from '../components/IconMap';
+import { SeoGuideSection } from '../components/SeoGuideSection';
 
 interface HomePageProps {
   mode: 'home' | 'calculators';
@@ -52,17 +53,18 @@ export function HomePage({
   const [selectedCategory, setSelectedCategory] = useState<'All' | CalculatorCategory>('All');
 
   const filteredCalculators = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = searchQuery.trim().normalize('NFC').toLowerCase();
     return CALCULATOR_DIRECTORY.filter((c) => {
       const catMatch = selectedCategory === 'All' || c.category === selectedCategory;
       if (!catMatch) return false;
       if (!q) return true;
       return (
-        c.title.toLowerCase().includes(q) ||
-        c.category.toLowerCase().includes(q) ||
-        c.shortDesc.toLowerCase().includes(q) ||
-        c.keywords.some((k) => k.toLowerCase().includes(q)) ||
-        (c.subTopics?.some((s) => s.toLowerCase().includes(q)) ?? false)
+        c.title.normalize('NFC').toLowerCase().includes(q) ||
+        c.bnTitle.normalize('NFC').toLowerCase().includes(q) ||
+        c.category.normalize('NFC').toLowerCase().includes(q) ||
+        c.shortDesc.normalize('NFC').toLowerCase().includes(q) ||
+        c.keywords.some((k) => k.normalize('NFC').toLowerCase().includes(q)) ||
+        (c.subTopics?.some((s) => s.normalize('NFC').toLowerCase().includes(q)) ?? false)
       );
     });
   }, [searchQuery, selectedCategory]);
@@ -396,6 +398,8 @@ export function HomePage({
           </div>
         </section>
       )}
+
+      {mode === 'home' && <SeoGuideSection pageId="home" />}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { AlertTriangle, GraduationCap, Pin, PinOff } from 'lucide-react';
 import { PageId } from '../types/electrical';
 import { usePlatformPrefs } from '../utils/platformContext';
 import { CalcIcon } from './IconMap';
+import { SeoGuideSection } from './SeoGuideSection';
 import { StudyModePanel } from './StudyModePanel';
 import { UnitConverterBar } from './UnitConverterBar';
 
@@ -24,6 +25,7 @@ export function CalculatorShell({
   pageId,
   iconName,
   title,
+  bnTitle,
   description,
   isFavourite,
   onToggleFavourite,
@@ -47,6 +49,11 @@ export function CalculatorShell({
               <h1 className="text-xl sm:text-2xl font-bold text-[#0B1F3A] dark:text-white tracking-tight text-balance">
                 {title}
               </h1>
+              {bnTitle && (
+                <p className="font-bangla text-xs sm:text-sm font-semibold text-amber-700 dark:text-amber-400 mt-0.5">
+                  {bnTitle}
+                </p>
+              )}
               <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
                 {description}
               </p>
@@ -113,6 +120,9 @@ export function CalculatorShell({
       )}
 
       {children}
+
+      {/* SEO Internal Links, Answer-First Bangla Guide & FAQ */}
+      <SeoGuideSection pageId={pageId} />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import type { PageId } from '../types/electrical';
 
 export type AppLanguage = 'en' | 'bn';
 
@@ -9,9 +10,9 @@ interface PlatformPrefsContextValue {
   studyMode: boolean;
   setStudyMode: (enabled: boolean) => void;
   toggleStudyMode: () => void;
+  navigate: (page: PageId) => void;
 }
 
-const LANG_KEY = 'electrocalc_bd_lang_v1';
 const STUDY_KEY = 'electrocalc_bd_study_mode_v1';
 
 const PlatformPrefsContext = createContext<PlatformPrefsContextValue>({
@@ -21,9 +22,16 @@ const PlatformPrefsContext = createContext<PlatformPrefsContextValue>({
   studyMode: false,
   setStudyMode: () => {},
   toggleStudyMode: () => {},
+  navigate: () => {},
 });
 
-export function PlatformPrefsProvider({ children }: { children: React.ReactNode }) {
+export function PlatformPrefsProvider({
+  children,
+  onNavigate,
+}: {
+  children: React.ReactNode;
+  onNavigate?: (page: PageId) => void;
+}) {
   const lang: AppLanguage = 'en';
 
   const [studyMode, setStudyModeState] = useState<boolean>(() => {
@@ -44,10 +52,13 @@ export function PlatformPrefsProvider({ children }: { children: React.ReactNode 
   const toggleLang = () => {};
   const setStudyMode = (enabled: boolean) => setStudyModeState(enabled);
   const toggleStudyMode = () => setStudyModeState((prev) => !prev);
+  const navigate = (page: PageId) => {
+    if (onNavigate) onNavigate(page);
+  };
 
   return (
     <PlatformPrefsContext.Provider
-      value={{ lang, setLang, toggleLang, studyMode, setStudyMode, toggleStudyMode }}
+      value={{ lang, setLang, toggleLang, studyMode, setStudyMode, toggleStudyMode, navigate }}
     >
       {children}
     </PlatformPrefsContext.Provider>

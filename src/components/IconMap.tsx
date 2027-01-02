@@ -1,14 +1,18 @@
 import React from 'react';
 import {
   Activity,
+  BatteryCharging,
   BookOpen,
   Building2,
   Cable,
   Calculator,
+  ClipboardList,
   CloudLightning,
   Cog,
   Cpu,
+  CreditCard,
   Factory,
+  FileSearch,
   FolderKanban,
   Fuel,
   Gauge,
@@ -37,6 +41,8 @@ export function CalcIcon({
       return <Zap className={className} />;
     case 'Cable':
       return <Cable className={className} />;
+    case 'ClipboardList':
+      return <ClipboardList className={className} />;
     case 'ShieldCheck':
       return <ShieldCheck className={className} />;
     case 'Factory':
@@ -53,6 +59,12 @@ export function CalcIcon({
       return <CloudLightning className={className} />;
     case 'Receipt':
       return <Receipt className={className} />;
+    case 'FileSearch':
+      return <FileSearch className={className} />;
+    case 'CreditCard':
+      return <CreditCard className={className} />;
+    case 'BatteryCharging':
+      return <BatteryCharging className={className} />;
     case 'Lightbulb':
       return <Lightbulb className={className} />;
     case 'BookOpen':

@@ -18,7 +18,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { CALCULATOR_DIRECTORY } from '../data/bnbcData';
-import { AUTOMATION_SUB_MODULES } from '../pages/IndustrialAutomationPage';
+import { AUTOMATION_SUB_MODULES } from '../data/automationNav';
 import { CalculatorCategory, PageId } from '../types/electrical';
 import { AutomationSubModule } from '../utils/automationEngine';
 import { usePlatformPrefs } from '../utils/platformContext';
@@ -91,19 +91,20 @@ export function Layout({
   }, []);
 
   const searchResults = useMemo(() => {
-    const q = globalQuery.trim().toLowerCase();
+    const q = globalQuery.trim().normalize('NFC').toLowerCase();
     if (!q) return [];
     return CALCULATOR_DIRECTORY.map((c) => {
-      const titleLow = c.title.toLowerCase();
-      const catLow = c.category.toLowerCase();
-      const subMatch = c.subTopics?.some((s) => s.toLowerCase().includes(q)) ?? false;
-      const kwExact = c.keywords.some((k) => k.toLowerCase() === q);
-      const kwPartial = c.keywords.some((k) => k.toLowerCase().includes(q));
-      const descMatch = c.shortDesc.toLowerCase().includes(q);
+      const titleLow = c.title.normalize('NFC').toLowerCase();
+      const bnLow = c.bnTitle.normalize('NFC').toLowerCase();
+      const catLow = c.category.normalize('NFC').toLowerCase();
+      const subMatch = c.subTopics?.some((s) => s.normalize('NFC').toLowerCase().includes(q)) ?? false;
+      const kwExact = c.keywords.some((k) => k.normalize('NFC').toLowerCase() === q);
+      const kwPartial = c.keywords.some((k) => k.normalize('NFC').toLowerCase().includes(q));
+      const descMatch = c.shortDesc.normalize('NFC').toLowerCase().includes(q);
 
       let score = 0;
-      if (titleLow.startsWith(q)) score += 100;
-      else if (titleLow.includes(q)) score += 70;
+      if (titleLow.startsWith(q) || bnLow.startsWith(q)) score += 100;
+      else if (titleLow.includes(q) || bnLow.includes(q)) score += 70;
       if (kwExact) score += 50;
       if (subMatch) score += 35;
       if (kwPartial) score += 20;
@@ -614,14 +615,19 @@ export function Layout({
                           const active = currentPage === calc.id;
                           const shortLabels: Partial<Record<PageId, string>> = {
                             load: 'Load & Room Schedule',
+                            wiring_boq: 'House Wiring & BOQ',
                             illumination: 'Lighting / Lux & Fan',
                             breaker: 'Circuit Breaker & RCCB',
                             motor: 'Motor Protection',
                             cable: 'Cable & Voltage Drop',
                             generator: 'Generator & ATS',
+                            gen_fuel: 'Generator Fuel Cost',
                             pfi: 'PFI / APFC Bank',
                             earthing: 'Earthing & Lightning',
                             solar: 'Solar PV System',
+                            ips: 'IPS Backup & VA',
+                            bill_check: 'Bill Check (Why High?)',
+                            prepaid: 'Prepaid Recharge',
                             bill: 'Electricity Bill (BD)',
                             basic: 'Power & Conversions',
                           };
@@ -671,7 +677,7 @@ export function Layout({
                 Made for Electrical Students &amp; Engineers of Bangladesh — Based on BNBC 2020 &amp; IEC Principles
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Disclaimer: For education and preliminary engineering design. Final design must be verified by a licensed electrical engineer against project specifications, manufacturer datasheets, and official standards.
+                Disclaimer: For education and preliminary engineering design only. Final design, tariffs, and utility charges must be verified by a licensed electrical engineer and your local distribution company (DESCO / DPDC / BPDB / BREB / NESCO / WZPDCL).
               </p>
             </div>
           </footer>

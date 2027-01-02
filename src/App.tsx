@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import {
   EngineeringProjectWorkspace,
   LoadCalculationResult,
@@ -38,38 +38,133 @@ import { Layout } from './components/Layout';
 import { FirestoreErrorBoundary } from './components/FirestoreErrorBoundary';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallBanner } from './components/PWAInstallBanner';
-import { SupportChatWidget } from './components/SupportChatWidget';
 import { WelcomePopup } from './components/WelcomePopup';
-import { AdminPage } from './pages/AdminPage';
 import { HomePage } from './pages/HomePage';
-import { LoadCalcPage } from './pages/LoadCalcPage';
-import { BasicCalcPage } from './pages/BasicCalcPage';
-import { CableSizingPage } from './pages/CableSizingPage';
-import { BreakerSizingPage } from './pages/BreakerSizingPage';
-import { SubstationPage } from './pages/SubstationPage';
-import { PfiPage } from './pages/PfiPage';
-import { MotorPage } from './pages/MotorPage';
-import { GeneratorPage } from './pages/GeneratorPage';
-import { SolarPage } from './pages/SolarPage';
-import { EarthingLightningPage } from './pages/EarthingLightningPage';
-import { EnergyBillPage } from './pages/EnergyBillPage';
-import { IlluminationPage } from './pages/IlluminationPage';
-import { ReferenceLibraryPage } from './pages/ReferenceLibraryPage';
-import { ProjectsPage } from './pages/ProjectsPage';
-import { IndustrialAutomationPage } from './pages/IndustrialAutomationPage';
 import { AutomationSubModule } from './utils/automationEngine';
+import { SEO_PAGES, resolvePageIdFromLocation } from './data/seoContent';
+import { applyPageSeoMeta, getCanonicalPath } from './utils/seoMeta';
+import { initAnalytics, trackPageView } from './utils/analytics';
+
+// Lazy-loaded pages & widgets for fast mobile load on slow Bangladesh networks
+const SupportChatWidget = lazy(() =>
+  import('./components/SupportChatWidget').then((m) => ({ default: m.SupportChatWidget }))
+);
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage').then((m) => ({ default: m.AdminPage }))
+);
+const LoadCalcPage = lazy(() =>
+  import('./pages/LoadCalcPage').then((m) => ({ default: m.LoadCalcPage }))
+);
+const BasicCalcPage = lazy(() =>
+  import('./pages/BasicCalcPage').then((m) => ({ default: m.BasicCalcPage }))
+);
+const CableSizingPage = lazy(() =>
+  import('./pages/CableSizingPage').then((m) => ({ default: m.CableSizingPage }))
+);
+const BreakerSizingPage = lazy(() =>
+  import('./pages/BreakerSizingPage').then((m) => ({ default: m.BreakerSizingPage }))
+);
+const SubstationPage = lazy(() =>
+  import('./pages/SubstationPage').then((m) => ({ default: m.SubstationPage }))
+);
+const PfiPage = lazy(() =>
+  import('./pages/PfiPage').then((m) => ({ default: m.PfiPage }))
+);
+const MotorPage = lazy(() =>
+  import('./pages/MotorPage').then((m) => ({ default: m.MotorPage }))
+);
+const GeneratorPage = lazy(() =>
+  import('./pages/GeneratorPage').then((m) => ({ default: m.GeneratorPage }))
+);
+const SolarPage = lazy(() =>
+  import('./pages/SolarPage').then((m) => ({ default: m.SolarPage }))
+);
+const EarthingLightningPage = lazy(() =>
+  import('./pages/EarthingLightningPage').then((m) => ({ default: m.EarthingLightningPage }))
+);
+const EnergyBillPage = lazy(() =>
+  import('./pages/EnergyBillPage').then((m) => ({ default: m.EnergyBillPage }))
+);
+const BillCheckPage = lazy(() =>
+  import('./pages/BillCheckPage').then((m) => ({ default: m.BillCheckPage }))
+);
+const PrepaidRechargePage = lazy(() =>
+  import('./pages/PrepaidRechargePage').then((m) => ({ default: m.PrepaidRechargePage }))
+);
+const IpsBackupPage = lazy(() =>
+  import('./pages/IpsBackupPage').then((m) => ({ default: m.IpsBackupPage }))
+);
+const WiringBoqPage = lazy(() =>
+  import('./pages/WiringBoqPage').then((m) => ({ default: m.WiringBoqPage }))
+);
+const GeneratorFuelPage = lazy(() =>
+  import('./pages/GeneratorFuelPage').then((m) => ({ default: m.GeneratorFuelPage }))
+);
+const IlluminationPage = lazy(() =>
+  import('./pages/IlluminationPage').then((m) => ({ default: m.IlluminationPage }))
+);
+const ReferenceLibraryPage = lazy(() =>
+  import('./pages/ReferenceLibraryPage').then((m) => ({ default: m.ReferenceLibraryPage }))
+);
+const ProjectsPage = lazy(() =>
+  import('./pages/ProjectsPage').then((m) => ({ default: m.ProjectsPage }))
+);
+const IndustrialAutomationPage = lazy(() =>
+  import('./pages/IndustrialAutomationPage').then((m) => ({
+    default: m.IndustrialAutomationPage,
+  }))
+);
+
+function getBasePrefix(): string {
+  return (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
+}
+
+function stripBasePrefix(pathname: string): string {
+  const basePrefix = getBasePrefix();
+  if (basePrefix && (pathname === basePrefix || pathname.startsWith(`${basePrefix}/`))) {
+    const stripped = pathname.slice(basePrefix.length);
+    return stripped || '/';
+  }
+  return pathname;
+}
+
+function withBasePrefix(canonicalPath: string): string {
+  const basePrefix = getBasePrefix();
+  if (!basePrefix) return canonicalPath;
+  return canonicalPath === '/' ? `${basePrefix}/` : `${basePrefix}${canonicalPath}`;
+}
 
 function isAdminPathname(pathname: string): boolean {
-  const cleaned = pathname.replace(/\/+$/, '');
-  const basePath = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
-  return cleaned === '/admin' || (basePath !== '' && cleaned === `${basePath}/admin`);
+  const cleaned = stripBasePrefix(pathname).replace(/\/+$/, '');
+  return cleaned === '/admin';
+}
+
+function getInitialPageFromUrl(): PageId {
+  if (typeof window === 'undefined') return 'home';
+  return resolvePageIdFromLocation(
+    stripBasePrefix(window.location.pathname),
+    window.location.search
+  );
+}
+
+function PageLoadingFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 flex items-center justify-center gap-3 text-sm font-medium text-slate-600 dark:text-slate-300"
+    >
+      <span className="w-4 h-4 rounded-full border-2 border-[#0B1F3A] dark:border-amber-400 border-t-transparent animate-spin" />
+      <span>Loading calculator...</span>
+    </div>
+  );
 }
 
 export default function App() {
   const [isAdminRoute, setIsAdminRoute] = useState<boolean>(() =>
     typeof window !== 'undefined' ? isAdminPathname(window.location.pathname) : false
   );
-  const [currentPage, setCurrentPage] = useState<PageId>('home');
+  const [currentPage, setCurrentPage] = useState<PageId>(() => getInitialPageFromUrl());
   const [automationSubModule, setAutomationSubModule] = useState<AutomationSubModule>('plc');
   const [theme, setTheme] = useState<'light' | 'dark'>(() => getStoredTheme());
   const [favourites, setFavourites] = useState<PageId[]>(() => getFavourites());
@@ -98,31 +193,70 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    initAnalytics();
+  }, []);
+
+  useEffect(() => {
+    if (isAdminRoute) return;
+    applyPageSeoMeta(currentPage);
+    const targetPath = getCanonicalPath(currentPage);
+    trackPageView(targetPath, SEO_PAGES[currentPage]?.title ?? 'ElectroCalc BD');
+    // Normalize legacy /?tool=... links into clean canonical URLs
+    if (typeof window !== 'undefined' && window.location.search.includes('tool=')) {
+      window.history.replaceState({ page: currentPage }, '', withBasePrefix(targetPath));
+    }
+  }, [currentPage, isAdminRoute]);
+
+  useEffect(() => {
     const handlePopState = () => {
-      setIsAdminRoute(isAdminPathname(window.location.pathname));
+      const admin = isAdminPathname(window.location.pathname);
+      setIsAdminRoute(admin);
+      if (!admin) {
+        setCurrentPage(
+          resolvePageIdFromLocation(
+            stripBasePrefix(window.location.pathname),
+            window.location.search
+          )
+        );
+      }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   const handleLeaveAdmin = useCallback(() => {
-    const homePath = import.meta.env.BASE_URL || '/';
-    if (window.location.pathname !== homePath) {
-      window.history.pushState({}, '', homePath);
+    const homeUrl = withBasePrefix('/');
+    if (window.location.pathname !== homeUrl) {
+      window.history.pushState({}, '', homeUrl);
     }
     setIsAdminRoute(false);
+    setCurrentPage('home');
   }, []);
 
-  const handleNavigate = (page: PageId) => {
+  const handleNavigate = useCallback((page: PageId) => {
     setCurrentPage(page);
     setRecentIds(recordRecentCalculator(page));
-  };
+    if (typeof window !== 'undefined') {
+      const browserPath = withBasePrefix(getCanonicalPath(page));
+      if (window.location.pathname !== browserPath || window.location.search !== '') {
+        window.history.pushState({ page }, '', browserPath);
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, []);
 
-  const handleNavigateAutomation = (sub: AutomationSubModule) => {
+  const handleNavigateAutomation = useCallback((sub: AutomationSubModule) => {
     setAutomationSubModule(sub);
     setCurrentPage('automation');
     setRecentIds(recordRecentCalculator('automation'));
-  };
+    if (typeof window !== 'undefined') {
+      const browserPath = withBasePrefix(getCanonicalPath('automation'));
+      if (window.location.pathname !== browserPath || window.location.search !== '') {
+        window.history.pushState({ page: 'automation' }, '', browserPath);
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, []);
 
   const handleToggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
@@ -381,6 +515,52 @@ export default function App() {
             onRecordHistory={handleRecordHistory}
           />
         );
+      case 'bill_check':
+        return (
+          <BillCheckPage
+            isFavourite={favourites.includes('bill_check')}
+            onToggleFavourite={handleToggleFavourite}
+            onSaveProject={handleSaveProject}
+            onRecordHistory={handleRecordHistory}
+          />
+        );
+      case 'prepaid':
+        return (
+          <PrepaidRechargePage
+            isFavourite={favourites.includes('prepaid')}
+            onToggleFavourite={handleToggleFavourite}
+            onSaveProject={handleSaveProject}
+            onRecordHistory={handleRecordHistory}
+          />
+        );
+      case 'ips':
+        return (
+          <IpsBackupPage
+            isFavourite={favourites.includes('ips')}
+            onToggleFavourite={handleToggleFavourite}
+            onSaveProject={handleSaveProject}
+            onRecordHistory={handleRecordHistory}
+          />
+        );
+      case 'wiring_boq':
+        return (
+          <WiringBoqPage
+            isFavourite={favourites.includes('wiring_boq')}
+            onToggleFavourite={handleToggleFavourite}
+            onSaveProject={handleSaveProject}
+            onRecordHistory={handleRecordHistory}
+            savedProjects={projects}
+          />
+        );
+      case 'gen_fuel':
+        return (
+          <GeneratorFuelPage
+            isFavourite={favourites.includes('gen_fuel')}
+            onToggleFavourite={handleToggleFavourite}
+            onSaveProject={handleSaveProject}
+            onRecordHistory={handleRecordHistory}
+          />
+        );
       case 'illumination':
         return (
           <IlluminationPage
@@ -434,9 +614,11 @@ export default function App() {
   if (isAdminRoute) {
     return (
       <FirestoreErrorBoundary>
-        <PlatformPrefsProvider>
+        <PlatformPrefsProvider onNavigate={handleNavigate}>
           <OfflineIndicator />
-          <AdminPage onBackToSite={handleLeaveAdmin} />
+          <Suspense fallback={<PageLoadingFallback />}>
+            <AdminPage onBackToSite={handleLeaveAdmin} />
+          </Suspense>
         </PlatformPrefsProvider>
       </FirestoreErrorBoundary>
     );
@@ -444,11 +626,13 @@ export default function App() {
 
   return (
     <FirestoreErrorBoundary>
-      <PlatformPrefsProvider>
+      <PlatformPrefsProvider onNavigate={handleNavigate}>
         <WelcomePopup />
         <OfflineIndicator />
         <PWAInstallBanner />
-        <SupportChatWidget />
+        <Suspense fallback={null}>
+          <SupportChatWidget />
+        </Suspense>
         <Layout
           currentPage={currentPage}
           onNavigate={handleNavigate}
@@ -458,7 +642,7 @@ export default function App() {
           onToggleTheme={handleToggleTheme}
           savedProjectCount={projects.length + workspaceProjects.length}
         >
-          {renderPage()}
+          <Suspense fallback={<PageLoadingFallback />}>{renderPage()}</Suspense>
         </Layout>
       </PlatformPrefsProvider>
     </FirestoreErrorBoundary>

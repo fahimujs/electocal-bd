@@ -14,12 +14,9 @@ import {
 } from 'lucide-react';
 import { PageId, SavedCalculation } from '../types/electrical';
 import type { VerificationSummary } from '../utils/electricalCore';
-import {
-  exportStandardCalculationExcel,
-  exportStandardCalculationPdf,
-} from '../utils/standardReportExport';
 import { EngineeringVerificationPanel } from './EngineeringVerificationPanel';
 import { MathFormula } from './MathFormula';
+import { getCanonicalShareUrl } from '../utils/seoMeta';
 
 interface ResultCardProps {
   calculatorId: PageId;
@@ -68,11 +65,14 @@ export function ResultCard({
   const [projectName, setProjectName] = useState(defaultProjectName);
   const [savedNotice, setSavedNotice] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [exporting, setExporting] = useState<'pdf' | 'excel' | null>(null);
+
+  const shareUrl = getCanonicalShareUrl(calculatorId);
 
   const buildPlainTextSummary = () => {
     const metricLines = metrics.map((m) => `• ${m.label}: ${m.value}`).join('\n');
     const verLine = verification ? `\nVerification: ${verification.overallStatus}` : '';
-    return `ElectroCalc BD — ${calculatorTitle}\nResult (${primaryLabel}): ${primaryAnswer}${verLine}\n\nKey Values:\n${metricLines}\n\nRecommendation: ${recommendationEn}`;
+    return `ElectroCalc BD — ${calculatorTitle}\nResult (${primaryLabel}): ${primaryAnswer}${verLine}\n\nKey Values:\n${metricLines}\n\nRecommendation: ${recommendationEn}\n\nLink: ${shareUrl}`;
   };
 
   const handleCopy = async () => {
@@ -90,7 +90,11 @@ export function ResultCard({
     const text = buildPlainTextSummary();
     if (navigator.share) {
       try {
-        await navigator.share({ title: `ElectroCalc BD: ${calculatorTitle}`, text });
+        await navigator.share({
+          title: `ElectroCalc BD: ${calculatorTitle}`,
+          text,
+          url: shareUrl,
+        });
         return;
       } catch {
         // Fallback to clipboard
@@ -134,40 +138,52 @@ export function ResultCard({
     setTimeout(() => setSavedNotice(false), 3000);
   };
 
-  const handleExportPdf = () => {
-    exportStandardCalculationPdf({
-      calculatorTitle,
-      projectName: projectName.trim() || defaultProjectName,
-      primaryLabel,
-      primaryAnswer,
-      statusText: statusBadge?.text,
-      metrics,
-      inputsRecord,
-      formulaUsed,
-      steps,
-      recommendationEn,
-      recommendationBn,
-      verification,
-      extraSections: extraExportSections,
-    });
+  const handleExportPdf = async () => {
+    setExporting('pdf');
+    try {
+      const { exportStandardCalculationPdf } = await import('../utils/standardReportExport');
+      exportStandardCalculationPdf({
+        calculatorTitle,
+        projectName: projectName.trim() || defaultProjectName,
+        primaryLabel,
+        primaryAnswer,
+        statusText: statusBadge?.text,
+        metrics,
+        inputsRecord,
+        formulaUsed,
+        steps,
+        recommendationEn,
+        recommendationBn,
+        verification,
+        extraSections: extraExportSections,
+      });
+    } finally {
+      setExporting(null);
+    }
   };
 
-  const handleExportExcel = () => {
-    exportStandardCalculationExcel({
-      calculatorTitle,
-      projectName: projectName.trim() || defaultProjectName,
-      primaryLabel,
-      primaryAnswer,
-      statusText: statusBadge?.text,
-      metrics,
-      inputsRecord,
-      formulaUsed,
-      steps,
-      recommendationEn,
-      recommendationBn,
-      verification,
-      extraSections: extraExportSections,
-    });
+  const handleExportExcel = async () => {
+    setExporting('excel');
+    try {
+      const { exportStandardCalculationExcel } = await import('../utils/standardReportExport');
+      exportStandardCalculationExcel({
+        calculatorTitle,
+        projectName: projectName.trim() || defaultProjectName,
+        primaryLabel,
+        primaryAnswer,
+        statusText: statusBadge?.text,
+        metrics,
+        inputsRecord,
+        formulaUsed,
+        steps,
+        recommendationEn,
+        recommendationBn,
+        verification,
+        extraSections: extraExportSections,
+      });
+    } finally {
+      setExporting(null);
+    }
   };
 
   const handlePrint = () => {
@@ -269,20 +285,22 @@ export function ResultCard({
 
           <button
             type="button"
-            onClick={handleExportPdf}
-            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-emerald-100/60 dark:hover:bg-emerald-900/40 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            disabled={exporting !== null}
+            onClick={() => void handleExportPdf()}
+            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-emerald-100/60 dark:hover:bg-emerald-900/40 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             <FileText className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
-            <span>PDF</span>
+            <span>{exporting === 'pdf' ? 'PDF...' : 'PDF'}</span>
           </button>
 
           <button
             type="button"
-            onClick={handleExportExcel}
-            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-emerald-100/60 dark:hover:bg-emerald-900/40 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            disabled={exporting !== null}
+            onClick={() => void handleExportExcel()}
+            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-emerald-100/60 dark:hover:bg-emerald-900/40 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-            <span>Excel</span>
+            <span>{exporting === 'excel' ? 'Excel...' : 'Excel'}</span>
           </button>
 
           <button
